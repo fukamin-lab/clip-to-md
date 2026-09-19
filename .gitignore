@@ -1,0 +1,13 @@
+**/bin/
+**/obj/
+.codex/
+.work-build-cache/
+.work-validation/
+VBCSCompiler/
+NuGetScratch/
+MdSave-RC2-win/
+dist/*
+!dist/MdSave-RC3-win.zip
+!dist/MdSave-RC3-win.zip.sha256
+*.log
+*.pdb

@@ -1,0 +1,12 @@
+<Solution>
+  <Folder Name="/spike/">
+    <Project Path="spike/ConflictDialogProbe/ConflictDialogProbe.csproj" />
+    <Project Path="spike/MdSpike/MdSpike.csproj" />
+  </Folder>
+  <Folder Name="/src/">
+    <Project Path="src/MdSave/MdSave.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/MdSave.Tests/MdSave.Tests.csproj" />
+  </Folder>
+</Solution>
