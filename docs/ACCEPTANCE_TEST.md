@@ -1,6 +1,7 @@
 # MdSave 受入検証チェックリスト（Release Candidate）
 
-x64 版・ARM64 版に対して**同一内容**の検証を実施する。
+正式対象はWindows x64。ARM64は実機未検証の試験版として配布する（2026-09-19 Owner指定）。
+ARM64を正式対象へ昇格する際は、x64版と**同一内容**の検証を実機で実施する。
 結果は各項目の欄へ `PASS` / `FAIL` / `NOT RUN` を記入する。
 
 ## RC2 x64 Owner受入結果（履歴）
@@ -24,9 +25,21 @@ RC2 ARM64 Owner受入は NOT RUN、RC2 x64／ARM64同等性は未受入。
 
 | 新候補で確認する差分 | x64 | ARM64 |
 |---|---|---|
-| インストール／更新、固定パス、自動起動、通知文書の配置 | NOT_EXECUTED | NOT_EXECUTED |
-| 新ランタイムで起動→選択取得→保存→元クリップボード保持 | NOT_EXECUTED | NOT_EXECUTED |
-| 同名の置き換え・ロック時の既存データ保全 | NOT_EXECUTED | NOT_EXECUTED |
+| インストール／更新、固定パス、設定保持、通知文書の配置 | PASS（Codex実施） | NOT_EXECUTED（試験版） |
+| 自動起動の登録値 | PASS（実レジストリを読取） | NOT_EXECUTED |
+| サインインし直して自動起動 | NOT_EXECUTED | NOT_EXECUTED |
+| 新ランタイムで起動→選択取得→小窓表示 | PASS（実メモ帳の選択をCtrl+Mで取得） | NOT_EXECUTED |
+| 元のクリップボードのプレーンテキスト保持 | PASS（取得前後のSHA-256一致。内容非記録） | NOT_EXECUTED |
+| 小窓から新規保存・同名置き換え | PASS（2026-09-19 Ownerから両操作の成功報告） | NOT_EXECUTED |
+| ロック時の既存データ保全 | PASS（自動回帰テスト。実機UIとは区別） | NOT_EXECUTED |
+
+検証した実行ファイルは1.0.0-rc.3.1、コンパイル元commit `d1b226be0e8d52712bf5aabfc7f58fec7fdb7af9`。
+x64 EXE SHA-256: `B391DD29B5CA7827523943C5D217D3D14B5D0EC21CE6695B2317E239F7D60B5A`。
+ARM64 EXE SHA-256: `F7097DE46991D9C4092B88A94F38C9FC2FB665212F44A4ADA1C7E5B00C1F0833`。
+Windows x64の既存配置を退避し、同じ固定パスへ更新。設定ファイルは更新前後でバイト一致。
+文書だけを再梱包した場合も、このEXEハッシュが一致する範囲で実機確認結果を再利用する。
+製品品質判定は正式対象のWindows x64についてREADY。保存・置き換えの確認者はOwnerであり、
+Codexによるクリック実行や保存内容の独立確認としては記録しない。ARM64の実機結果に流用しない。
 
 通常の単体テストと配布物検証は開発検証として記録し、この表の実機結果には転記しない。
 
