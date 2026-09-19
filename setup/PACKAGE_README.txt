@@ -4,7 +4,9 @@ MdSave (Markdown保存ツール) - Release Candidate 3 配布パッケージ
 このパッケージには x64 版と ARM64 版の両方が入っています。
 誤ったアーキテクチャを選ぶ必要はありません。
 
-【リリース状態】Release Candidate 3（RC3 Owner受入は x64 / ARM64 とも NOT RUN）
+【リリース状態】Release Candidate 3
+2026-09-19 に Owner から実機受け入れ済みとの報告あり。x64 / ARM64 の
+個別結果は未記録のため、チェックリストの各欄には反映していません。
 受入チェックリスト: docs\ACCEPTANCE_TEST.md（両アーキテクチャ分を並記）
 
 インストール（管理者権限不要）:
@@ -41,6 +43,7 @@ SmartScreen について:
     WORKLOG.md               設計判断・検証記録・レビュー対応表
     docs\ACCEPTANCE_TEST.md  Owner受入チェックリスト（x64/ARM64 並記）
     docs\ARM64-verification.md  ARM64 実機での確認手順
+    third_party\dotnet\     同梱 .NET コンポーネントのライセンスと第三者通知
 
 詳細な使い方・既知の制約は README.md、
 受入検証の手順は docs\ACCEPTANCE_TEST.md を参照してください。

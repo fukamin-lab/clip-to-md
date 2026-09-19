@@ -29,6 +29,7 @@ if exist dist\package rmdir /s /q dist\package
 mkdir dist\package\win-x64 >nul || goto :fail
 mkdir dist\package\win-arm64 >nul || goto :fail
 mkdir dist\package\docs >nul || goto :fail
+mkdir dist\package\third_party\dotnet >nul || goto :fail
 copy /y dist\MdSave-win-x64\MdSave.exe   dist\package\win-x64\MdSave.exe   >nul || goto :fail
 copy /y dist\MdSave-win-arm64\MdSave.exe dist\package\win-arm64\MdSave.exe >nul || goto :fail
 copy /y setup\install.cmd        dist\package\install.cmd        >nul || goto :fail
@@ -40,6 +41,11 @@ copy /y README.md                dist\package\README.md          >nul || goto :f
 copy /y WORKLOG.md               dist\package\WORKLOG.md         >nul || goto :fail
 copy /y docs\ACCEPTANCE_TEST.md  dist\package\docs\ACCEPTANCE_TEST.md >nul || goto :fail
 copy /y docs\ARM64-verification.md dist\package\docs\ARM64-verification.md >nul || goto :fail
+copy /y third_party\dotnet\NETCoreApp-MIT.txt dist\package\third_party\dotnet\NETCoreApp-MIT.txt >nul || goto :fail
+copy /y third_party\dotnet\NETCoreApp-THIRD-PARTY-NOTICES.txt dist\package\third_party\dotnet\NETCoreApp-THIRD-PARTY-NOTICES.txt >nul || goto :fail
+copy /y third_party\dotnet\WindowsDesktop-MIT.txt dist\package\third_party\dotnet\WindowsDesktop-MIT.txt >nul || goto :fail
+copy /y third_party\dotnet\NET-LIBRARY-LICENSE.txt dist\package\third_party\dotnet\NET-LIBRARY-LICENSE.txt >nul || goto :fail
+copy /y third_party\dotnet\README.md dist\package\third_party\dotnet\README.md >nul || goto :fail
 
 echo [4/5] Writing SHA256SUMS.txt ...
 "%PS%" -NoProfile -ExecutionPolicy Bypass -Command ^
