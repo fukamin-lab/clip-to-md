@@ -130,6 +130,46 @@ public class SaveServiceTests
     }
 
     [Fact]
+    public void ReplaceExisting_PreservesUnrelatedFileAtLegacyTempName()
+    {
+        using var dir = new TempDir();
+        var path = System.IO.Path.Combine(dir.Path, "doc.md");
+        File.WriteAllText(path, "original");
+        File.WriteAllText(path + SaveService.TempSuffix, "unrelated data");
+
+        var outcome = SaveService.ReplaceExisting(path, "replacement");
+
+        Assert.True(outcome.Success);
+        Assert.Equal("replacement", File.ReadAllText(path));
+        Assert.Equal("unrelated data", File.ReadAllText(path + SaveService.TempSuffix));
+        Assert.Equal(2, Directory.GetFiles(dir.Path).Length);
+    }
+
+    [Fact]
+    public void ReplaceExisting_MaximumLengthName_DoesNotAppendToTargetName()
+    {
+        using var dir = new TempDir();
+        var path = System.IO.Path.Combine(dir.Path, new string('a', 252) + ".md");
+        File.WriteAllText(path, "original");
+
+        Assert.True(SaveService.ReplaceExisting(path, "replacement").Success);
+        Assert.Equal("replacement", File.ReadAllText(path));
+        Assert.Single(Directory.GetFiles(dir.Path));
+    }
+
+    [Fact]
+    public void ReplaceExisting_EncodingFailure_PreservesOriginalAndCleansOwnedTemp()
+    {
+        using var dir = new TempDir();
+        var path = System.IO.Path.Combine(dir.Path, "doc.md");
+        File.WriteAllText(path, "original");
+
+        Assert.False(SaveService.ReplaceExisting(path, null!).Success);
+        Assert.Equal("original", File.ReadAllText(path));
+        Assert.Single(Directory.GetFiles(dir.Path));
+    }
+
+    [Fact]
     public void SaveNew_MissingDirectory_MapsError()
     {
         var missing = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "MdSave-missing-" + Guid.NewGuid().ToString("N")[..8]);

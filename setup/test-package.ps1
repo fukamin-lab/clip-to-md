@@ -1,0 +1,159 @@
+# Offline regression harness: synthetic packages only; no application, clipboard,
+# real registry writes, or installed MdSave data are touched.
+$ErrorActionPreference = 'Stop'
+Add-Type -AssemblyName System.IO.Compression.FileSystem
+$repo = Split-Path $PSScriptRoot -Parent
+$root = Join-Path ([IO.Path]::GetTempPath()) ('MdSavePackageTests-' + [Guid]::NewGuid().ToString('N'))
+$package = Join-Path $root 'package'
+New-Item -ItemType Directory -Path $package -Force | Out-Null
+$originalLocal = $env:LOCALAPPDATA
+$originalRoaming = $env:APPDATA
+$failures = 0
+$cases = 0
+function Assert([bool]$Condition, [string]$Message) { if (!$Condition) { throw $Message } }
+function Test-Case([string]$Name, [scriptblock]$Body) {
+    $script:cases++
+    try { & $Body; Write-Output "PASS $Name" }
+    catch { $script:failures++; Write-Output "FAIL ${Name}: $_" }
+}
+function Expect-Failure([scriptblock]$Body) {
+    $failed = $false
+    try { & $Body | Out-Null } catch { $failed = $true }
+    Assert $failed 'Expected rejection'
+}
+function Write-Zip {
+    $zip = Join-Path $root ([Guid]::NewGuid().ToString('N') + '.zip')
+    Get-ChildItem -LiteralPath $package -File -Recurse | Where-Object Name -ne SHA256SUMS.txt | ForEach-Object {
+        '{0}  {1}' -f (Get-FileHash -LiteralPath $_.FullName).Hash, $_.FullName.Substring($package.Length+1).Replace('\','/')
+    } | Set-Content -LiteralPath (Join-Path $package 'SHA256SUMS.txt') -Encoding UTF8
+    [IO.Compression.ZipFile]::CreateFromDirectory($package, $zip)
+    '{0}  {1}' -f (Get-FileHash -LiteralPath $zip).Hash, [IO.Path]::GetFileName($zip) | Set-Content -LiteralPath "$zip.sha256"
+    return $zip
+}
+try {
+    foreach ($name in @('README.txt','README.md','WORKLOG.md','LICENSE','docs/ACCEPTANCE_TEST.md','docs/ARM64-verification.md',
+        'install.cmd','uninstall.cmd','check-arch.cmd','check-arch.ps1','third_party/dotnet/README.md',
+        'third_party/dotnet/NETCoreApp-MIT.txt','third_party/dotnet/NETCoreApp-THIRD-PARTY-NOTICES.txt',
+        'third_party/dotnet/WindowsDesktop-MIT.txt','third_party/dotnet/NET-LIBRARY-LICENSE.txt')) {
+        $file = Join-Path $package $name
+        New-Item -ItemType Directory -Path (Split-Path $file -Parent) -Force | Out-Null
+        'synthetic fixture' | Set-Content -LiteralPath $file
+    }
+    Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'install.ps1') -Destination $package
+    Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'uninstall.ps1') -Destination $package
+    foreach ($arch in @(@('win-x64',0x8664),@('win-arm64',0xAA64))) {
+        New-Item -ItemType Directory -Path (Join-Path $package $arch[0]) | Out-Null
+        $bytes = New-Object byte[] 128
+        $bytes[0]=0x4D; $bytes[1]=0x5A; $bytes[0x3C]=64; $bytes[64]=0x50; $bytes[65]=0x45
+        [BitConverter]::GetBytes([uint16]$arch[1]).CopyTo($bytes,68)
+        [IO.File]::WriteAllBytes((Join-Path $package "$($arch[0])/MdSave.exe"),$bytes)
+    }
+    $verify = Join-Path $PSScriptRoot 'verify-package.ps1'
+    Test-Case 'valid dual-architecture package' { & $verify -PackagePath (Write-Zip) }
+    Test-Case 'missing notice rejected' {
+        $file = Join-Path $package 'third_party/dotnet/WindowsDesktop-MIT.txt'
+        $text = [IO.File]::ReadAllText($file)
+        Remove-Item -LiteralPath $file
+        try { Expect-Failure { & $verify -PackagePath (Write-Zip) } }
+        finally { [IO.File]::WriteAllText($file,$text) }
+    }
+    Test-Case 'wrong architecture rejected' {
+        $file = Join-Path $package 'win-arm64/MdSave.exe'
+        $bytes = [IO.File]::ReadAllBytes($file)
+        Copy-Item -LiteralPath (Join-Path $package 'win-x64/MdSave.exe') -Destination $file -Force
+        try { Expect-Failure { & $verify -PackagePath (Write-Zip) } }
+        finally { [IO.File]::WriteAllBytes($file,$bytes) }
+    }
+    Test-Case 'broken README link rejected' {
+        $file = Join-Path $package 'README.md'
+        '[missing](absent.md)' | Set-Content -LiteralPath $file
+        try { Expect-Failure { & $verify -PackagePath (Write-Zip) } }
+        finally { 'synthetic fixture' | Set-Content -LiteralPath $file }
+    }
+    foreach ($badEntry in @('unlisted.txt', '../escape.txt', 'README.md')) {
+        Test-Case "unexpected ZIP entry rejected: $badEntry" {
+            $zip = Write-Zip
+            $archive = [IO.Compression.ZipFile]::Open($zip, [IO.Compression.ZipArchiveMode]::Update)
+            try { $archive.CreateEntry($badEntry) | Out-Null } finally { $archive.Dispose() }
+            '{0}  {1}' -f (Get-FileHash -LiteralPath $zip).Hash, [IO.Path]::GetFileName($zip) | Set-Content -LiteralPath "$zip.sha256"
+            Expect-Failure { & $verify -PackagePath $zip }
+        }
+    }
+    Test-Case 'ZIP sidecar tampering rejected' {
+        $zip = Write-Zip
+        ('0'*64 + '  ' + [IO.Path]::GetFileName($zip)) | Set-Content -LiteralPath "$zip.sha256"
+        Expect-Failure { & $verify -PackagePath $zip }
+    }
+    # Stub only OS effects; installer file copying, atomic replacement, hashing,
+    # PE parsing and notice retention execute against this test-owned directory.
+    $env:LOCALAPPDATA = Join-Path $root 'local'
+    $env:APPDATA = Join-Path $root 'roaming'
+    $testState = @{ RunValue = ''; Running = $false; Launches = 0 }
+    function Get-ItemProperty { param($LiteralPath) @{ PROCESSOR_ARCHITECTURE = 'AMD64' } }
+    function Get-Process { param($Name, $ErrorAction) if ($testState.Running) { @{ Id=1 } } }
+    function New-Item {
+        param($Path,$ItemType,[switch]$Force)
+        if ($Path -like 'HKCU:*') { return }
+        Microsoft.PowerShell.Management\New-Item -Path $Path -ItemType $ItemType -Force:$Force
+    }
+    function New-ItemProperty { param($LiteralPath,$Name,$Value,$PropertyType,[switch]$Force) $testState.RunValue=$Value }
+    function Get-ItemPropertyValue { param($LiteralPath,$Name,$ErrorAction) $testState.RunValue }
+    function Remove-ItemProperty { param($LiteralPath,$Name) $testState.RunValue = $null }
+    function Start-Process { param($FilePath,$WindowStyle) $testState.Launches++ }
+    $install = Join-Path $package 'install.ps1'
+    $installed = Join-Path $env:LOCALAPPDATA 'Programs/MdSave/MdSave.exe'
+    Test-Case 'check-only has no installation effects' {
+        & $install -CheckOnly
+        Assert (!(Test-Path -LiteralPath $installed)) 'CheckOnly wrote an executable'
+        Assert ($testState.Launches -eq 0 -and $testState.RunValue -eq '') 'CheckOnly performed OS effects'
+    }
+    Test-Case 'install retains notices and stable executable path' {
+        & $install
+        Assert ((Get-FileHash -LiteralPath $installed).Hash -eq (Get-FileHash -LiteralPath (Join-Path $package 'win-x64/MdSave.exe')).Hash) 'Installed hash mismatch'
+        Assert (Test-Path -LiteralPath (Join-Path $env:LOCALAPPDATA 'Programs/MdSave/third_party/dotnet/WindowsDesktop-MIT.txt')) 'Missing installed notice'
+        Assert ($testState.RunValue -eq ('"'+$installed.Replace('/','\')+'"')) 'Autostart target mismatch'
+    }
+    Test-Case 'running application prevents update' {
+        $before = (Get-FileHash -LiteralPath $installed).Hash
+        $testState.Running = $true
+        try { Expect-Failure { & $install } }
+        finally { $testState.Running = $false }
+        Assert ((Get-FileHash -LiteralPath $installed).Hash -eq $before) 'Running application was overwritten'
+    }
+    Test-Case 'atomic update preserves unrelated settings' {
+        $settings = Join-Path (Split-Path $installed -Parent) 'keep.txt'
+        'keep' | Set-Content -LiteralPath $settings
+        & $install arm64
+        Assert ((Get-FileHash -LiteralPath $installed).Hash -eq (Get-FileHash -LiteralPath (Join-Path $package 'win-arm64/MdSave.exe')).Hash) 'Update hash mismatch'
+        Assert ((Get-Content -LiteralPath $settings) -eq 'keep') 'Unrelated file changed'
+    }
+    $uninstall = Join-Path $package 'uninstall.ps1'
+    Test-Case 'uninstall refuses a different autostart target' {
+        $saved = $testState.RunValue
+        $testState.RunValue = 'another-application.exe'
+        try { Expect-Failure { & $uninstall } }
+        finally { $testState.RunValue = $saved }
+        Assert (Test-Path -LiteralPath $installed) 'Different target caused deletion'
+    }
+    Test-Case 'uninstall preserves Markdown inside settings and installation' {
+        $settingsDir = Join-Path $env:APPDATA 'MdSave'
+        New-Item -ItemType Directory -Path $settingsDir -Force | Out-Null
+        '{}' | Set-Content -LiteralPath (Join-Path $settingsDir 'settings.json')
+        'owner notes' | Set-Content -LiteralPath (Join-Path $settingsDir 'notes.md')
+        & $uninstall
+        Assert (!(Test-Path -LiteralPath $installed)) 'Executable remains'
+        Assert (!(Test-Path -LiteralPath (Join-Path $settingsDir 'settings.json'))) 'Settings remain'
+        Assert ((Get-Content -LiteralPath (Join-Path $settingsDir 'notes.md')) -eq 'owner notes') 'Markdown was lost'
+        Assert ((Get-Content -LiteralPath (Join-Path (Split-Path $installed -Parent) 'keep.txt')) -eq 'keep') 'Unknown file was lost'
+        Assert ($null -eq $testState.RunValue) 'Autostart remains'
+    }
+} finally {
+    $env:LOCALAPPDATA = $originalLocal
+    $env:APPDATA = $originalRoaming
+    $resolved = (Resolve-Path -LiteralPath $root).Path
+    if (!$resolved.StartsWith([IO.Path]::GetTempPath(),[StringComparison]::OrdinalIgnoreCase)) { throw 'Cleanup escaped temp directory' }
+    if (@(Get-ChildItem -LiteralPath $root -Force -Recurse | Where-Object { $_.Attributes -band [IO.FileAttributes]::ReparsePoint }).Count) { throw 'Cleanup contains reparse points' }
+    Remove-Item -LiteralPath $resolved -Recurse -Force
+}
+Write-Output "Package/install harness: $($cases-$failures)/$cases PASS (OS effects stubbed)"
+if ($failures) { exit 1 }

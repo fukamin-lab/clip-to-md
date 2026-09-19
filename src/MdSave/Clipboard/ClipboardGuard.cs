@@ -37,7 +37,6 @@ internal static class ClipboardGuard
 
     public static ClipboardSnapshot? TryCapture()
     {
-        var snap = new ClipboardSnapshot();
         if (!TryOpenClipboard(out _))
         {
             return null;
@@ -45,24 +44,32 @@ internal static class ClipboardGuard
 
         try
         {
-            foreach (uint fmt in ClipboardFormats.Preserved)
-            {
-                try
-                {
-                    CaptureFormat(snap, fmt);
-                }
-                catch
-                {
-                    // A single unreadable format must not abort the whole capture.
-                }
-            }
-            snap.OriginalText = DecodeText(snap);
+            return CaptureSnapshot(
+                NativeMethods.IsClipboardFormatAvailable(NativeMethods.CF_UNICODETEXT), CaptureFormat);
         }
         finally
         {
             NativeMethods.CloseClipboard();
         }
 
+    }
+
+    // This part can be tested with synthetic formats without touching the
+    // user's desktop clipboard. The caller holds the clipboard open.
+    internal static ClipboardSnapshot? CaptureSnapshot(bool requiresText,
+        Action<ClipboardSnapshot, uint> captureFormat)
+    {
+        var snap = new ClipboardSnapshot();
+        foreach (uint fmt in ClipboardFormats.Preserved)
+        {
+            try { captureFormat(snap, fmt); }
+            catch { /* Optional formats are best effort; required text is checked below. */ }
+        }
+        // Do not send Ctrl+C if oversized/unreadable original text was not
+        // preserved. Restoring a partial snapshot could otherwise lose it.
+        if (requiresText && !snap.Entries.Any(e => e.Format == NativeMethods.CF_UNICODETEXT))
+            return null;
+        snap.OriginalText = DecodeText(snap);
         return snap;
     }
 
@@ -102,7 +109,7 @@ internal static class ClipboardGuard
 
         try
         {
-            NativeMethods.EmptyClipboard();
+            if (!NativeMethods.EmptyClipboard()) return false;
 
             // Plain text first so Windows can synthesize CF_TEXT etc.
             bool allSet = true;

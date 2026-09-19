@@ -65,30 +65,30 @@ public static class SaveService
     /// </summary>
     public static SaveOutcome ReplaceExisting(string path, string text)
     {
-        var tmp = path + TempSuffix;
+        string? tmp = null;
+        bool created = false;
         try
         {
-            using (var fs = new FileStream(tmp, FileMode.Create, FileAccess.Write, FileShare.None))
+            // A separate short name also works when the target already has the
+            // volume's maximum component length. Never truncate another file.
+            tmp = Path.Combine(Path.GetDirectoryName(Path.GetFullPath(path))!,
+                Guid.NewGuid().ToString("N") + TempSuffix);
+            using (var fs = new FileStream(tmp, FileMode.CreateNew, FileAccess.Write, FileShare.None))
             {
+                created = true;
                 var bytes = Encode(text);
                 fs.Write(bytes, 0, bytes.Length);
+                fs.Flush(flushToDisk: true);
             }
 
-            try
-            {
-                File.Replace(tmp, path, destinationBackupFileName: null);
-            }
-            catch (PlatformNotSupportedException)
-            {
-                // Non-NTFS fallback; still avoids truncating before data is written.
-                File.Copy(tmp, path, overwrite: true);
-                File.Delete(tmp);
-            }
+            // If atomic replacement is unavailable, fail while preserving the
+            // destination. An overwrite-copy fallback can truncate user data.
+            File.Replace(tmp, path, destinationBackupFileName: null);
             return new SaveOutcome(true, SavedPath: path);
         }
         catch (Exception ex)
         {
-            TryDelete(tmp);
+            if (created && tmp != null) TryDelete(tmp);
             return new SaveOutcome(false, Error: DescribeError(ex));
         }
     }

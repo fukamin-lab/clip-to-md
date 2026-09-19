@@ -1,0 +1,47 @@
+$ErrorActionPreference = 'Stop'
+$installRoot = [IO.Path]::GetFullPath((Join-Path $env:LOCALAPPDATA 'Programs/MdSave'))
+$settingsRoot = [IO.Path]::GetFullPath((Join-Path $env:APPDATA 'MdSave'))
+$exe = Join-Path $installRoot 'MdSave.exe'
+if (Get-Process -Name MdSave -ErrorAction SilentlyContinue) { throw 'Exit MdSave from its tray menu before uninstalling. No process was stopped.' }
+foreach ($root in @($installRoot, $settingsRoot)) {
+    $ancestor = $root
+    while ($ancestor) {
+        if ((Test-Path -LiteralPath $ancestor) -and
+            ((Get-Item -LiteralPath $ancestor -Force).Attributes -band [IO.FileAttributes]::ReparsePoint)) { throw 'Uninstall path contains a reparse point' }
+        $ancestor = [IO.Path]::GetDirectoryName($ancestor)
+    }
+    if (Test-Path -LiteralPath $root) {
+        foreach ($item in @(Get-ChildItem -LiteralPath $root -Force -Recurse)) {
+            if ($item.Attributes -band [IO.FileAttributes]::ReparsePoint) { throw 'Installation or settings contain a reparse point; no files removed' }
+        }
+    }
+}
+$runKey = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Run'
+$current = Get-ItemPropertyValue -LiteralPath $runKey -Name MdSave -ErrorAction SilentlyContinue
+if ($null -ne $current -and $current -ne ('"' + $exe + '"')) { throw 'Autostart points to another location; no files removed' }
+if ($null -ne $current) {
+    Remove-ItemProperty -LiteralPath $runKey -Name MdSave
+    if ($null -ne (Get-ItemPropertyValue -LiteralPath $runKey -Name MdSave -ErrorAction SilentlyContinue)) { throw 'Autostart removal failed' }
+}
+$installedFiles = @('MdSave.exe', 'install-log.txt', 'LICENSE', 'third_party/dotnet/README.md',
+    'third_party/dotnet/NETCoreApp-MIT.txt', 'third_party/dotnet/NETCoreApp-THIRD-PARTY-NOTICES.txt',
+    'third_party/dotnet/WindowsDesktop-MIT.txt', 'third_party/dotnet/NET-LIBRARY-LICENSE.txt')
+foreach ($entry in @(@($installRoot, $installedFiles), @($settingsRoot, @('settings.json','settings.json.tmp')))) {
+    foreach ($name in $entry[1]) {
+        $path = [IO.Path]::GetFullPath((Join-Path $entry[0] $name))
+        if (!$path.StartsWith($entry[0] + [IO.Path]::DirectorySeparatorChar, [StringComparison]::OrdinalIgnoreCase)) { throw 'Uninstall target escaped root' }
+        if (Test-Path -LiteralPath $path) {
+            if (!(Test-Path -LiteralPath $path -PathType Leaf)) { throw "Expected file, found directory: $path" }
+            Remove-Item -LiteralPath $path -Force
+            if (Test-Path -LiteralPath $path) { throw "Could not remove: $path" }
+        }
+    }
+}
+# Never recursively remove a settings/install directory: it may contain saved
+# Markdown or other owner files. Only remove directories when they are empty.
+foreach ($dir in @((Join-Path $installRoot 'third_party/dotnet'), (Join-Path $installRoot 'third_party'), $installRoot, $settingsRoot)) {
+    if ((Test-Path -LiteralPath $dir) -and @(Get-ChildItem -LiteralPath $dir -Force).Count -eq 0) {
+        Remove-Item -LiteralPath $dir -Force
+    }
+}
+Write-Output 'Uninstall complete. Unknown files and saved Markdown were preserved; their folders may remain.'
