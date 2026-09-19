@@ -35,6 +35,10 @@ Compress-Archive -LiteralPath (Get-ChildItem -LiteralPath $package).FullName -De
 '{0}  MdSave-RC3-win.zip' -f (Get-FileHash -LiteralPath $zip -Algorithm SHA256).Hash | Set-Content -LiteralPath "$zip.sha256" -Encoding ASCII
 & (Join-Path $PSScriptRoot 'setup/verify-package.ps1') -PackagePath $zip
 # Promote only a completely verified candidate; previous package survives build failures.
-Copy-Item -LiteralPath $zip -Destination (Join-Path $PSScriptRoot 'dist/MdSave-RC3-win.zip') -Force
-Copy-Item -LiteralPath "$zip.sha256" -Destination (Join-Path $PSScriptRoot 'dist/MdSave-RC3-win.zip.sha256') -Force
+foreach ($suffix in @('', '.sha256')) {
+    $destination = Join-Path $PSScriptRoot ("dist/MdSave-RC3-win.zip" + $suffix)
+    if (Test-Path -LiteralPath $destination) { [IO.File]::Replace(($zip + $suffix), $destination, [NullString]::Value) }
+    else { [IO.File]::Move(($zip + $suffix), $destination) }
+}
+& (Join-Path $PSScriptRoot 'setup/verify-package.ps1')
 Write-Output "BUILD PASS: dist/MdSave-RC3-win.zip; expanded candidate: $package"
