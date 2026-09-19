@@ -113,6 +113,22 @@ try {
         Assert (Test-Path -LiteralPath (Join-Path $env:LOCALAPPDATA 'Programs/MdSave/third_party/dotnet/WindowsDesktop-MIT.txt')) 'Missing installed notice'
         Assert ($testState.RunValue -eq ('"'+$installed.Replace('/','\')+'"')) 'Autostart target mismatch'
     }
+    Test-Case 'license directory collision cannot overwrite nested owner file' {
+        $licensePath = Join-Path (Split-Path $installed -Parent) 'LICENSE'
+        Remove-Item -LiteralPath $licensePath -Force
+        New-Item -ItemType Directory -Path $licensePath | Out-Null
+        $ownerFile = Join-Path $licensePath 'LICENSE'
+        'owner data' | Set-Content -LiteralPath $ownerFile
+        try {
+            $rejected = $false
+            try { & $install | Out-Null } catch { $rejected = $true }
+            Assert ((Get-Content -LiteralPath $ownerFile) -eq 'owner data') 'Nested owner file was overwritten'
+            Assert $rejected 'File/directory collision was accepted'
+        } finally {
+            Remove-Item -LiteralPath $ownerFile -Force
+            Remove-Item -LiteralPath $licensePath -Force
+        }
+    }
     Test-Case 'running application prevents update' {
         $before = (Get-FileHash -LiteralPath $installed).Hash
         $testState.Running = $true

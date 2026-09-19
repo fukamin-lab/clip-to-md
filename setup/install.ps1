@@ -30,14 +30,20 @@ while ($ancestor) {
         ((Get-Item -LiteralPath $ancestor -Force).Attributes -band [IO.FileAttributes]::ReparsePoint)) { throw 'Install path contains a reparse point' }
     $ancestor = [IO.Path]::GetDirectoryName($ancestor)
 }
+if (Test-Path -LiteralPath $destination) {
+    foreach ($item in @(Get-ChildItem -LiteralPath $destination -Force -Recurse)) {
+        if ($item.Attributes -band [IO.FileAttributes]::ReparsePoint) { throw 'Existing installation contains a reparse point' }
+    }
+}
+$fileTargets = @('MdSave.exe', 'LICENSE', 'install-log.txt') + @($noticeNames | ForEach-Object { "third_party/dotnet/$_" })
+foreach ($name in $fileTargets) {
+    if (Test-Path -LiteralPath (Join-Path $destination $name) -PathType Container) { throw "A directory occupies an installation file path: $name" }
+}
 Write-Output "Preflight PASS: selected=$selected native=$native destination=$destination"
 if ($CheckOnly) { return }
 # Exit normally before updating so an in-flight capture can restore the clipboard.
 if (Get-Process -Name MdSave -ErrorAction SilentlyContinue) { throw 'Exit MdSave from its tray menu, then run install.cmd again. No running process was stopped.' }
 New-Item -ItemType Directory -Path $destination -Force | Out-Null
-foreach ($item in @(Get-ChildItem -LiteralPath $destination -Force -Recurse)) {
-    if ($item.Attributes -band [IO.FileAttributes]::ReparsePoint) { throw 'Existing installation contains a reparse point' }
-}
 $exe = Join-Path $destination 'MdSave.exe'
 $temporary = Join-Path $destination ([Guid]::NewGuid().ToString('N') + '.exe.tmp')
 $temporaryCreated = $false
@@ -53,10 +59,10 @@ try {
     $notices = Join-Path $destination 'third_party/dotnet'
     New-Item -ItemType Directory -Path $notices -Force | Out-Null
     foreach ($name in $noticeNames) {
-        Copy-Item -LiteralPath (Join-Path $PSScriptRoot "third_party/dotnet/$name") -Destination (Join-Path $notices $name) -Force
+        [IO.File]::Copy((Join-Path $PSScriptRoot "third_party/dotnet/$name"), (Join-Path $notices $name), $true)
     }
     if (Test-Path -LiteralPath (Join-Path $PSScriptRoot 'LICENSE')) {
-        Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'LICENSE') -Destination (Join-Path $destination 'LICENSE') -Force
+        [IO.File]::Copy((Join-Path $PSScriptRoot 'LICENSE'), (Join-Path $destination 'LICENSE'), $true)
     }
     if (Test-Path -LiteralPath $exe) { [IO.File]::Replace($temporary, $exe, [NullString]::Value) }
     else { [IO.File]::Move($temporary, $exe) }
