@@ -42,6 +42,7 @@ OpenCode Desktop などでマウス選択した文章を、グローバルショ
      エミュレーション下でも正しく判定）
    - 一致する版だけを `%LOCALAPPDATA%\Programs\MdSave\MdSave.exe` へ配置
    - HKCU Run へ**配置した exe のパス**を自働起動登録
+   - 現在のユーザーのスタートメニューへ `MdSave` を登録（KOTODAMAのアプリ一覧からも選択できる）
    - `install-log.txt` に選択結果を記録
    - `third_party\dotnet` のライセンスと通知も配置先へコピーする
    - ARM64 Windows で x64 版へ勝手にフォールバックすることはない
@@ -125,6 +126,7 @@ exe のフルパスを登録する（ユーザー権限のみ）。ログイン�
 トレイの「終了」でMdSaveを閉じ、パッケージ同梱の `uninstall.cmd` を実行。以下を削除する:
 
 - HKCU Run の自働起動登録
+- 配置先のMdSaveを指すスタートメニュー項目（別の実行先や引数がある同名項目は保全して停止）
 - `%APPDATA%\MdSave` 内の既知の設定ファイル
 - `%LOCALAPPDATA%\Programs\MdSave` 内のEXE・ログ・ライセンスと通知
 

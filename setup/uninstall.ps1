@@ -1,4 +1,5 @@
 $ErrorActionPreference = 'Stop'
+. (Join-Path $PSScriptRoot 'start-menu-shortcut.ps1')
 $installRoot = [IO.Path]::GetFullPath((Join-Path $env:LOCALAPPDATA 'Programs/MdSave'))
 $settingsRoot = [IO.Path]::GetFullPath((Join-Path $env:APPDATA 'MdSave'))
 $exe = Join-Path $installRoot 'MdSave.exe'
@@ -19,6 +20,11 @@ foreach ($root in @($installRoot, $settingsRoot)) {
 $runKey = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Run'
 $current = Get-ItemPropertyValue -LiteralPath $runKey -Name MdSave -ErrorAction SilentlyContinue
 if ($null -ne $current -and $current -ne ('"' + $exe + '"')) { throw 'Autostart points to another location; no files removed' }
+$shortcut = Get-MdSaveStartMenuShortcutState -ExecutablePath $exe
+if ($shortcut.Exists) {
+    Remove-Item -LiteralPath $shortcut.Path -ErrorAction Stop
+    if (Test-Path -LiteralPath $shortcut.Path) { throw 'Start Menu shortcut removal failed' }
+}
 if ($null -ne $current) {
     Remove-ItemProperty -LiteralPath $runKey -Name MdSave
     if ($null -ne (Get-ItemPropertyValue -LiteralPath $runKey -Name MdSave -ErrorAction SilentlyContinue)) { throw 'Autostart removal failed' }

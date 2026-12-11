@@ -35,7 +35,7 @@ try {
     $required = @('README.txt', 'README.md', 'WORKLOG.md', 'LICENSE',
         'docs/ACCEPTANCE_TEST.md', 'docs/ARM64-verification.md',
         'win-x64/MdSave.exe', 'win-arm64/MdSave.exe', 'install.cmd', 'install.ps1',
-        'uninstall.cmd', 'uninstall.ps1', 'check-arch.cmd', 'check-arch.ps1', 'SHA256SUMS.txt',
+        'uninstall.cmd', 'uninstall.ps1', 'start-menu-shortcut.ps1', 'check-arch.cmd', 'check-arch.ps1', 'SHA256SUMS.txt',
         'third_party/dotnet/README.md', 'third_party/dotnet/NETCoreApp-MIT.txt',
         'third_party/dotnet/NETCoreApp-THIRD-PARTY-NOTICES.txt',
         'third_party/dotnet/WindowsDesktop-MIT.txt', 'third_party/dotnet/NET-LIBRARY-LICENSE.txt')

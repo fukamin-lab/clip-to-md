@@ -15,7 +15,7 @@ foreach ($rid in @('win-x64', 'win-arm64')) {
 foreach ($dir in @('docs', 'third_party/dotnet')) {
     New-Item -ItemType Directory -Path (Join-Path $package $dir) -Force | Out-Null
 }
-foreach ($name in @('install.cmd', 'install.ps1', 'uninstall.cmd', 'uninstall.ps1', 'check-arch.cmd', 'check-arch.ps1')) {
+foreach ($name in @('install.cmd', 'install.ps1', 'uninstall.cmd', 'uninstall.ps1', 'start-menu-shortcut.ps1', 'check-arch.cmd', 'check-arch.ps1')) {
     Copy-Item -LiteralPath (Join-Path $PSScriptRoot "setup/$name") -Destination (Join-Path $package $name)
 }
 Copy-Item -LiteralPath setup/PACKAGE_README.txt -Destination (Join-Path $package 'README.txt')

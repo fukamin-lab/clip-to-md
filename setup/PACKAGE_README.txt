@@ -19,6 +19,8 @@
       一致する方（win-x64 / win-arm64）だけを
       %LOCALAPPDATA%\Programs\MdSave\ へ配置して常駐開始します。
     → ARM64 環境で x64 版へ勝手に切り替わることはありません。
+    → 現在のユーザーのスタートメニューへMdSaveを登録します。
+      KOTODAMAのアプリ一覧からも選択できます。
 
 配置されたアーキテクチャの確認:
     check-arch.cmd を実行
@@ -27,6 +29,7 @@
 アンインストール:
     トレイの「終了」で閉じてからuninstall.cmdを実行（uninstall.ps1も同じ場所に置く）
     → 自動起動登録と既知の設定・配置ファイルを削除。不明なファイルとMarkdownは保持
+      配置先のMdSaveを指すスタートメニュー項目も削除します。
       （問題がある場合は失敗を報告します。実行中のアプリは強制終了しません）
 
 SmartScreen について:
@@ -40,6 +43,7 @@ SmartScreen について:
     win-arm64\MdSave.exe     ARM64 ネイティブ版（実機未検証の試験版）
     install.cmd / install.ps1  インストーラー（アーキ自動選択・通知配置）
     uninstall.cmd / uninstall.ps1  アンインストーラー（既知のファイルだけを削除）
+    start-menu-shortcut.ps1  スタートメニュー登録・対象確認の共通処理
     check-arch.cmd / .ps1    配置バイナリの PE アーキテクチャ確認
     LICENSE                 MdSaveのMITライセンス
     SHA256SUMS.txt           パッケージ内ファイルの SHA-256 一覧
