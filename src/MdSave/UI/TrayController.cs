@@ -5,6 +5,7 @@ public sealed class TrayController : IDisposable
 {
     private readonly NotifyIcon _icon;
     private readonly ContextMenuStrip _menu;
+    private readonly Icon? _embeddedIcon;
     private IntPtr _hicon;
 
     public event Action? SaveFolderRequested;
@@ -27,10 +28,11 @@ public sealed class TrayController : IDisposable
         _menu.Items.Add(new ToolStripSeparator());
         _menu.Items.Add(exitItem);
 
-        _hicon = CreateIconHandle();
+        _embeddedIcon = LoadEmbeddedIcon();
+        _hicon = _embeddedIcon is null ? CreateIconHandle() : IntPtr.Zero;
         _icon = new NotifyIcon
         {
-            Icon = Icon.FromHandle(_hicon),
+            Icon = _embeddedIcon ?? Icon.FromHandle(_hicon),
             Text = "Markdown保存ツール",
             ContextMenuStrip = _menu,
             Visible = true,
@@ -40,6 +42,13 @@ public sealed class TrayController : IDisposable
     public void UpdateTooltip(string text)
     {
         _icon.Text = text.Length > 63 ? text[..63] : text;
+    }
+
+    private static Icon? LoadEmbeddedIcon()
+    {
+        var assembly = typeof(TrayController).Assembly;
+        using var stream = assembly.GetManifestResourceStream("MdSave.mdsave.ico");
+        return stream is null ? null : new Icon(stream);
     }
 
     private static IntPtr CreateIconHandle()
@@ -62,6 +71,7 @@ public sealed class TrayController : IDisposable
     {
         _icon.Visible = false;
         _icon.Dispose();
+        _embeddedIcon?.Dispose();
         _menu.Dispose();
         if (_hicon != IntPtr.Zero)
         {
