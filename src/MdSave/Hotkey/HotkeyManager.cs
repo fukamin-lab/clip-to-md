@@ -18,7 +18,13 @@ public sealed class HotkeyManager : IDisposable
     public event Action? HotkeyFired;
     public event Action? ClipboardUpdated;
 
-    public HotkeyManager(HotkeyCombo initial)
+    public HotkeyManager(HotkeyCombo initial) : this(initial, registerHotkey: true)
+    {
+    }
+
+    /// <summary>With registerHotkey: false only the clipboard listener is
+    /// set up (on-demand capture mode); no global hotkey is held.</summary>
+    public HotkeyManager(HotkeyCombo initial, bool registerHotkey)
     {
         _window = new MessageWindow();
         try
@@ -31,12 +37,15 @@ public sealed class HotkeyManager : IDisposable
                 throw new InvalidOperationException("AddClipboardFormatListener failed");
             }
 
-            if (!Register(initial))
+            if (registerHotkey)
             {
-                throw new InvalidOperationException("Initial hotkey registration failed");
+                if (!Register(initial))
+                {
+                    throw new InvalidOperationException("Initial hotkey registration failed");
+                }
+                _registered = true;
             }
             _current = initial;
-            _registered = true;
         }
         catch
         {

@@ -12,6 +12,10 @@ public sealed class AppSettings
     public uint HotkeyKey { get; set; } = 0x4D; // 'M'
     /// <summary>保存先が設定済み（初回選択で確定済み）。</summary>
     public bool SetupCompleted { get; set; }
+    /// <summary>true なら常駐モード（トレイ常駐＋ログイン時自動起動）。
+    /// false（既定）は都度起動で、ショートカットキーから起動して
+    /// 1回取り込んで終了する。</summary>
+    public bool ResidentMode { get; set; }
     /// <summary>初回のフォルダ選択案内を一度表示した（キャンセル含む）。
     /// SetupCompleted とは独立の状態。true なら以後の起動で再表示しない。</summary>
     public bool FirstRunPrompted { get; set; }

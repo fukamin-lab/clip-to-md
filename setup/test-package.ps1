@@ -124,13 +124,30 @@ try {
         & $install
         Assert ((Get-FileHash -LiteralPath $installed).Hash -eq (Get-FileHash -LiteralPath (Join-Path $package 'win-x64/clip-to-md.exe')).Hash) 'Installed hash mismatch'
         Assert (Test-Path -LiteralPath (Join-Path $env:LOCALAPPDATA 'Programs/ClipToMd/third_party/dotnet/WindowsDesktop-MIT.txt')) 'Missing installed notice'
-        Assert ($testState.RunValue -eq ('"'+$installed.Replace('/','\')+'"')) 'Autostart target mismatch'
+        Assert ($testState.RunValue -eq '') 'On-demand install registered autostart'
+        Assert ($testState.Launches -eq 0) 'On-demand install launched the app'
         Assert (Test-Path -LiteralPath $shortcut -PathType Leaf) 'Start Menu shortcut missing'
         $link = Read-TestShortcut
         Assert ($link.TargetPath -eq [IO.Path]::GetFullPath($installed)) 'Start Menu target mismatch'
-        Assert ($link.Arguments -eq '') 'Unexpected shortcut arguments'
+        Assert ($link.Arguments -eq '--capture') 'On-demand shortcut must launch a single capture'
+        Assert ($link.Hotkey -eq 'Ctrl+M') 'On-demand shortcut key mismatch'
         Assert ($link.WorkingDirectory -eq [IO.Path]::GetDirectoryName([IO.Path]::GetFullPath($installed))) 'Start Menu working directory mismatch'
         Assert ($link.IconLocation -eq ([IO.Path]::GetFullPath($installed) + ',0')) 'Start Menu icon mismatch'
+    }
+    Test-Case 'resident mode in settings registers autostart and launches' {
+        $settingsDir = Join-Path $env:APPDATA 'ClipToMd'
+        New-Item -ItemType Directory -Path $settingsDir -Force | Out-Null
+        '{"ResidentMode":true,"HotkeyModifiers":2,"HotkeyKey":77}' | Set-Content -LiteralPath (Join-Path $settingsDir 'settings.json')
+        try {
+            & $install
+            Assert ($testState.RunValue -eq ('"'+$installed.Replace('/','\')+'"')) 'Resident autostart target mismatch'
+            Assert ($testState.Launches -ge 1) 'Resident mode did not launch'
+            $link = Read-TestShortcut
+            Assert ($link.Arguments -eq '') 'Resident shortcut has arguments'
+            Assert ($link.Hotkey -eq '') 'Resident shortcut has a shortcut key'
+        } finally {
+            Remove-Item -LiteralPath (Join-Path $settingsDir 'settings.json')
+        }
     }
     Test-Case 'update preserves an existing matching shortcut' {
         $link = Read-TestShortcut
@@ -230,7 +247,7 @@ try {
                 Assert ($testState.RunValue -eq $runBefore) 'Changed shortcut caused autostart removal'
             } finally {
                 $link.TargetPath = [IO.Path]::GetFullPath($installed)
-                $link.Arguments = ''
+                $link.Arguments = '--capture'
                 $link.Save()
             }
         }
