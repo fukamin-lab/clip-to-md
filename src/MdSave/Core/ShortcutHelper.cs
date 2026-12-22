@@ -1,3 +1,4 @@
+using MdSave.Clipboard;
 using MdSave.Hotkey;
 
 namespace MdSave.Core;
