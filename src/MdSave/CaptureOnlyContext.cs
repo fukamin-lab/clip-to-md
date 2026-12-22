@@ -22,6 +22,7 @@ public sealed class CaptureOnlyContext : ApplicationContext
 
     private MiniWindow? _miniWindow;
     private bool _finished;
+    private readonly System.Windows.Forms.Timer _kickoff;
 
     public CaptureOnlyContext(AppSettings settings)
     {
@@ -36,20 +37,25 @@ public sealed class CaptureOnlyContext : ApplicationContext
         _capture.MiniWindowFocusRequested += () => _miniWindow?.SurfaceAgain();
 
         // Fire the single capture once the message loop is pumping.
-        var kickoff = new System.Windows.Forms.Timer { Interval = 50 };
-        kickoff.Tick += (_, _) =>
+        // The timer is kept in a field: an unrooted local timer can be
+        // garbage-collected before it ever fires.
+        _kickoff = new System.Windows.Forms.Timer { Interval = 50 };
+        _kickoff.Tick += (_, _) =>
         {
-            kickoff.Stop();
-            kickoff.Dispose();
+            _kickoff.Stop();
+            _kickoff.Dispose();
+            AppLog.Write("capture-only: kickoff, invoking HandleHotkey");
             _capture.HandleHotkey(IsMiniOpen(), _listener.Current.Modifiers, _listener.Current.VirtualKey);
         };
-        kickoff.Start();
+        _kickoff.Start();
+        AppLog.Write($"capture-only: context ready, combo={combo.Display}");
     }
 
     private bool IsMiniOpen() => _miniWindow is { IsDisposed: false } && _miniWindow.Visible;
 
     private void OnCaptureFailed(string message)
     {
+        AppLog.Write($"capture-only: capture failed: {message}");
         ToastWindow.Show(Cursor.Position, message);
         if (!IsMiniOpen())
         {
@@ -67,6 +73,7 @@ public sealed class CaptureOnlyContext : ApplicationContext
 
     private void OnCaptureSucceeded(CaptureResult result)
     {
+        AppLog.Write($"capture-only: capture succeeded, text length={result.SelectedText.Length}");
         CloseMini();
 
         if (!_capture.LastRestoreOk)
@@ -196,6 +203,7 @@ public sealed class CaptureOnlyContext : ApplicationContext
     {
         if (outcome.Success)
         {
+            AppLog.Write($"capture-only: saved {outcome.SavedPath}");
             // Silent success: closing the mini window ends the process
             // through its FormClosed handler.
             CloseMini();
@@ -220,6 +228,7 @@ public sealed class CaptureOnlyContext : ApplicationContext
             return;
         }
         _finished = true;
+        AppLog.Write("capture-only: finishing");
         _capture.Abort();
         CloseMini();
         _listener.Dispose();

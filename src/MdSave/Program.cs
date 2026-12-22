@@ -8,10 +8,12 @@ internal static class Program
     [STAThread]
     private static void Main(string[] args)
     {
+        AppLog.Write($"main: start args=[{string.Join(" ", args)}]");
         ApplicationConfiguration.Initialize();
 
         var captureOnly = args.Any(a => string.Equals(a, "--capture", StringComparison.OrdinalIgnoreCase));
         var settings = SettingsStore.Load();
+        AppLog.Write($"main: captureOnly={captureOnly} residentMode={settings.ResidentMode}");
 
         if (captureOnly)
         {
@@ -56,12 +58,15 @@ internal static class Program
         using var mutex = new Mutex(initiallyOwned: true, @"Local\ClipToMd.SingleInstance", out bool createdNew);
         if (!createdNew)
         {
+            AppLog.Write("capture: another instance holds the mutex; exiting silently");
             return;
         }
 
         try
         {
+            AppLog.Write("capture: starting capture-only context");
             Application.Run(new CaptureOnlyContext(settings));
+            AppLog.Write("capture: message loop ended");
         }
         catch (Exception ex)
         {
