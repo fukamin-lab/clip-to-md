@@ -27,7 +27,7 @@ public sealed class ConflictDialogTests
         Assert.True(dialog.TopMost);
         Assert.False(dialog.ShowInTaskbar);
         Assert.Equal(FormStartPosition.CenterParent, dialog.StartPosition);
-        Assert.Equal("MdSave - 同名ファイル", dialog.Text);
+        Assert.Equal("ClipToMd - 同名ファイル", dialog.Text);
     }
 
     [Fact]
