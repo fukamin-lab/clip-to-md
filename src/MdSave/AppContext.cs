@@ -62,7 +62,7 @@ public sealed class AppContext : ApplicationContext
         manager.HotkeyFired += () => _capture.HandleHotkey(IsMiniOpen(), manager.Current.Modifiers, manager.Current.VirtualKey);
 
         _tray = new TrayController();
-        _tray.UpdateTooltip($"Markdown保存ツール（{_hotkeyManager.Current.Display}）");
+        _tray.UpdateTooltip($"ClipToMd（{_hotkeyManager.Current.Display}）");
         _tray.SaveFolderRequested += PromptFolderFromTray;
         _tray.HotkeySettingsRequested += PromptHotkeySettings;
         _tray.ExitRequested += ExitApplication;
@@ -280,14 +280,14 @@ public sealed class AppContext : ApplicationContext
                         ? "このショートカットは登録できませんでした"
                         : "ショートカットの登録に失敗しました。再度設定してください");
                 _tray.UpdateTooltip(_hotkeyManager.IsRegistered
-                    ? $"Markdown保存ツール（{_hotkeyManager.Current.Display}）"
-                    : "Markdown保存ツール（ホットキー未登録）");
+                    ? $"ClipToMd（{_hotkeyManager.Current.Display}）"
+                    : "ClipToMd（ホットキー未登録）");
                 return false;
             }
             _settings.HotkeyModifiers = combo.Modifiers;
             _settings.HotkeyKey = combo.VirtualKey;
             SettingsStore.Save(_settings);
-            _tray.UpdateTooltip($"Markdown保存ツール（{combo.Display}）");
+            _tray.UpdateTooltip($"ClipToMd（{combo.Display}）");
             return true;
         };
         form.ShowDialog();

@@ -33,7 +33,7 @@ public sealed class TrayController : IDisposable
         _icon = new NotifyIcon
         {
             Icon = _embeddedIcon ?? Icon.FromHandle(_hicon),
-            Text = "Markdown保存ツール",
+            Text = "ClipToMd",
             ContextMenuStrip = _menu,
             Visible = true,
         };

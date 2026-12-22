@@ -1,10 +1,10 @@
 # Offline regression harness: synthetic packages and real shortcuts in a private
 # temp directory only; no application, clipboard, real registry writes, or installed
-# MdSave data are touched.
+# ClipToMd data are touched.
 $ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName System.IO.Compression.FileSystem
 $repo = Split-Path $PSScriptRoot -Parent
-$root = Join-Path ([IO.Path]::GetTempPath()) ('MdSavePackageTests-' + [Guid]::NewGuid().ToString('N'))
+$root = Join-Path ([IO.Path]::GetTempPath()) ('ClipToMdPackageTests-' + [Guid]::NewGuid().ToString('N'))
 $package = Join-Path $root 'package'
 New-Item -ItemType Directory -Path $package -Force | Out-Null
 $originalLocal = $env:LOCALAPPDATA
@@ -52,7 +52,7 @@ try {
         New-Item -ItemType Directory -Path (Join-Path $package $arch[0]) | Out-Null
         $bytes = $fixtureBytes.Clone()
         [BitConverter]::GetBytes([uint16]$arch[1]).CopyTo($bytes,$fixturePeOffset + 4)
-        [IO.File]::WriteAllBytes((Join-Path $package "$($arch[0])/MdSave.exe"),$bytes)
+        [IO.File]::WriteAllBytes((Join-Path $package "$($arch[0])/clip-to-md.exe"),$bytes)
     }
     $verify = Join-Path $PSScriptRoot 'verify-package.ps1'
     Test-Case 'valid dual-architecture package' { & $verify -PackagePath (Write-Zip) }
@@ -64,9 +64,9 @@ try {
         finally { [IO.File]::WriteAllText($file,$text) }
     }
     Test-Case 'wrong architecture rejected' {
-        $file = Join-Path $package 'win-arm64/MdSave.exe'
+        $file = Join-Path $package 'win-arm64/clip-to-md.exe'
         $bytes = [IO.File]::ReadAllBytes($file)
-        Copy-Item -LiteralPath (Join-Path $package 'win-x64/MdSave.exe') -Destination $file -Force
+        Copy-Item -LiteralPath (Join-Path $package 'win-x64/clip-to-md.exe') -Destination $file -Force
         try { Expect-Failure { & $verify -PackagePath (Write-Zip) } }
         finally { [IO.File]::WriteAllBytes($file,$bytes) }
     }
@@ -107,8 +107,8 @@ try {
     function Remove-ItemProperty { param($LiteralPath,$Name) $testState.RunValue = $null }
     function Start-Process { param($FilePath,$WindowStyle) $testState.Launches++ }
     $install = Join-Path $package 'install.ps1'
-    $installed = Join-Path $env:LOCALAPPDATA 'Programs/MdSave/MdSave.exe'
-    $shortcut = Join-Path $env:APPDATA 'Microsoft/Windows/Start Menu/Programs/MdSave.lnk'
+    $installed = Join-Path $env:LOCALAPPDATA 'Programs/ClipToMd/clip-to-md.exe'
+    $shortcut = Join-Path $env:APPDATA 'Microsoft/Windows/Start Menu/Programs/ClipToMd.lnk'
     function Read-TestShortcut {
         $shell = New-Object -ComObject WScript.Shell
         return $shell.CreateShortcut($shortcut)
@@ -122,8 +122,8 @@ try {
     }
     Test-Case 'install retains notices and stable executable path' {
         & $install
-        Assert ((Get-FileHash -LiteralPath $installed).Hash -eq (Get-FileHash -LiteralPath (Join-Path $package 'win-x64/MdSave.exe')).Hash) 'Installed hash mismatch'
-        Assert (Test-Path -LiteralPath (Join-Path $env:LOCALAPPDATA 'Programs/MdSave/third_party/dotnet/WindowsDesktop-MIT.txt')) 'Missing installed notice'
+        Assert ((Get-FileHash -LiteralPath $installed).Hash -eq (Get-FileHash -LiteralPath (Join-Path $package 'win-x64/clip-to-md.exe')).Hash) 'Installed hash mismatch'
+        Assert (Test-Path -LiteralPath (Join-Path $env:LOCALAPPDATA 'Programs/ClipToMd/third_party/dotnet/WindowsDesktop-MIT.txt')) 'Missing installed notice'
         Assert ($testState.RunValue -eq ('"'+$installed.Replace('/','\')+'"')) 'Autostart target mismatch'
         Assert (Test-Path -LiteralPath $shortcut -PathType Leaf) 'Start Menu shortcut missing'
         $link = Read-TestShortcut
@@ -203,7 +203,7 @@ try {
         $settings = Join-Path (Split-Path $installed -Parent) 'keep.txt'
         'keep' | Set-Content -LiteralPath $settings
         & $install arm64
-        Assert ((Get-FileHash -LiteralPath $installed).Hash -eq (Get-FileHash -LiteralPath (Join-Path $package 'win-arm64/MdSave.exe')).Hash) 'Update hash mismatch'
+        Assert ((Get-FileHash -LiteralPath $installed).Hash -eq (Get-FileHash -LiteralPath (Join-Path $package 'win-arm64/clip-to-md.exe')).Hash) 'Update hash mismatch'
         Assert ((Get-Content -LiteralPath $settings) -eq 'keep') 'Unrelated file changed'
         Assert ((Read-TestShortcut).TargetPath -eq [IO.Path]::GetFullPath($installed)) 'Update moved shortcut target'
     }
@@ -247,7 +247,7 @@ try {
         } finally { [IO.File]::SetAttributes($shortcut, $attributes) }
     }
     Test-Case 'uninstall preserves Markdown inside settings and installation' {
-        $settingsDir = Join-Path $env:APPDATA 'MdSave'
+        $settingsDir = Join-Path $env:APPDATA 'ClipToMd'
         New-Item -ItemType Directory -Path $settingsDir -Force | Out-Null
         '{}' | Set-Content -LiteralPath (Join-Path $settingsDir 'settings.json')
         'owner notes' | Set-Content -LiteralPath (Join-Path $settingsDir 'notes.md')

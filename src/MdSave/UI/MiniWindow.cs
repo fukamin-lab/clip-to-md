@@ -32,7 +32,7 @@ public sealed class MiniWindow : Form
         Captured = captured;
 
         FormBorderStyle = FormBorderStyle.FixedToolWindow;
-        Text = "MdSave";
+        Text = "ClipToMd";
         StartPosition = FormStartPosition.Manual;
         ShowInTaskbar = false;
         TopMost = true;

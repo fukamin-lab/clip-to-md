@@ -26,7 +26,37 @@ public static class SettingsStore
     internal static string? DirectoryOverride;
 
     private static string DirectoryPath =>
-        DirectoryOverride ?? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "MdSave");
+        DirectoryOverride ?? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "ClipToMd");
+
+    private static string LegacyDirectoryPath =>
+        Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "MdSave");
+
+    private static bool _migrationDone;
+
+    /// <summary>One-time migration after the rename to ClipToMd: when the
+    /// ClipToMd settings file does not exist yet but the legacy MdSave one
+    /// does, copy it over so the save folder and hotkey survive.</summary>
+    private static void EnsureMigrated()
+    {
+        if (_migrationDone || DirectoryOverride != null)
+        {
+            return;
+        }
+        _migrationDone = true;
+        try
+        {
+            var legacy = Path.Combine(LegacyDirectoryPath, "settings.json");
+            if (!File.Exists(FilePath) && File.Exists(legacy))
+            {
+                Directory.CreateDirectory(DirectoryPath);
+                File.Copy(legacy, FilePath);
+            }
+        }
+        catch
+        {
+            // Migration failure is non-fatal; defaults apply.
+        }
+    }
 
     private static string FilePath => Path.Combine(DirectoryPath, "settings.json");
 
@@ -38,6 +68,7 @@ public static class SettingsStore
 
     public static AppSettings Load()
     {
+        EnsureMigrated();
         try
         {
             if (File.Exists(FilePath))
@@ -59,6 +90,7 @@ public static class SettingsStore
 
     public static void Save(AppSettings settings)
     {
+        EnsureMigrated();
         try
         {
             System.IO.Directory.CreateDirectory(DirectoryPath);

@@ -1,4 +1,4 @@
-param([string]$PackagePath = (Join-Path $PSScriptRoot '../dist/MdSave-RC3-win.zip'))
+param([string]$PackagePath = (Join-Path $PSScriptRoot '../dist/clip-to-md-win.zip'))
 $ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName System.IO.Compression.FileSystem
 function Get-StreamHash($Stream) {
@@ -34,7 +34,7 @@ try {
     }
     $required = @('README.txt', 'README.md', 'WORKLOG.md', 'LICENSE',
         'docs/ACCEPTANCE_TEST.md', 'docs/ARM64-verification.md',
-        'win-x64/MdSave.exe', 'win-arm64/MdSave.exe', 'install.cmd', 'install.ps1',
+        'win-x64/clip-to-md.exe', 'win-arm64/clip-to-md.exe', 'install.cmd', 'install.ps1',
         'uninstall.cmd', 'uninstall.ps1', 'start-menu-shortcut.ps1', 'check-arch.cmd', 'check-arch.ps1', 'SHA256SUMS.txt',
         'third_party/dotnet/README.md', 'third_party/dotnet/NETCoreApp-MIT.txt',
         'third_party/dotnet/NETCoreApp-THIRD-PARTY-NOTICES.txt',
@@ -57,7 +57,7 @@ try {
     }
     if ($listed.Count -ne $files.Count - 1) { throw 'Package contains files not covered by SHA256SUMS.txt' }
     foreach ($arch in @(@('win-x64', 0x8664), @('win-arm64', 0xAA64))) {
-        $stream = $files["$($arch[0])/MdSave.exe"].Open()
+        $stream = $files["$($arch[0])/clip-to-md.exe"].Open()
         $buffer = [IO.MemoryStream]::new()
         try {
             $stream.CopyTo($buffer)

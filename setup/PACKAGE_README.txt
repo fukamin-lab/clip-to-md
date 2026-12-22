@@ -1,4 +1,4 @@
-﻿MdSave (Markdown保存ツール) - Release Candidate 3 配布パッケージ
+﻿ClipToMd (clip-to-md) - 1.0.0 配布パッケージ
 ================================================================
 
 このパッケージには x64 版と ARM64 版の両方が入っています。
@@ -13,13 +13,13 @@
 受入チェックリスト: docs\ACCEPTANCE_TEST.md（両アーキテクチャ分を並記）
 
 インストール（管理者権限不要）:
-    更新時は常駐中のMdSaveをトレイの「終了」で閉じます。
+    更新時は常駐中のClipToMdをトレイの「終了」で閉じます。
     install.cmd をダブルクリック（install.ps1も同じフォルダに置く）
     → 実行中 Windows のネイティブ アーキテクチャを自動判定し、
       一致する方（win-x64 / win-arm64）だけを
-      %LOCALAPPDATA%\Programs\MdSave\ へ配置して常駐開始します。
+      %LOCALAPPDATA%\Programs\ClipToMd\ へ配置して常駐開始します。
     → ARM64 環境で x64 版へ勝手に切り替わることはありません。
-    → 現在のユーザーのスタートメニューへMdSaveを登録します。
+    → 現在のユーザーのスタートメニューへClipToMdを登録します。
       KOTODAMAのアプリ一覧からも選択できます。
 
 配置されたアーキテクチャの確認:
@@ -29,7 +29,7 @@
 アンインストール:
     トレイの「終了」で閉じてからuninstall.cmdを実行（uninstall.ps1も同じ場所に置く）
     → 自動起動登録と既知の設定・配置ファイルを削除。不明なファイルとMarkdownは保持
-      配置先のMdSaveを指すスタートメニュー項目も削除します。
+      配置先のClipToMdを指すスタートメニュー項目も削除します。
       （問題がある場合は失敗を報告します。実行中のアプリは強制終了しません）
 
 SmartScreen について:
@@ -39,13 +39,13 @@ SmartScreen について:
     ネットワーク通信・テレメトリはありません。
 
 内容物:
-    win-x64\MdSave.exe       x64 ネイティブ版
-    win-arm64\MdSave.exe     ARM64 ネイティブ版（実機未検証の試験版）
+    win-x64\clip-to-md.exe       x64 ネイティブ版
+    win-arm64\clip-to-md.exe     ARM64 ネイティブ版（実機未検証の試験版）
     install.cmd / install.ps1  インストーラー（アーキ自動選択・通知配置）
     uninstall.cmd / uninstall.ps1  アンインストーラー（既知のファイルだけを削除）
     start-menu-shortcut.ps1  スタートメニュー登録・対象確認の共通処理
     check-arch.cmd / .ps1    配置バイナリの PE アーキテクチャ確認
-    LICENSE                 MdSaveのMITライセンス
+    LICENSE                 ClipToMdのMITライセンス
     SHA256SUMS.txt           パッケージ内ファイルの SHA-256 一覧
     README.txt               このファイル
     README.md                詳細README（目的/操作/既知の制約）

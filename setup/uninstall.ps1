@@ -1,9 +1,9 @@
 $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot 'start-menu-shortcut.ps1')
-$installRoot = [IO.Path]::GetFullPath((Join-Path $env:LOCALAPPDATA 'Programs/MdSave'))
-$settingsRoot = [IO.Path]::GetFullPath((Join-Path $env:APPDATA 'MdSave'))
-$exe = Join-Path $installRoot 'MdSave.exe'
-if (Get-Process -Name MdSave -ErrorAction SilentlyContinue) { throw 'Exit MdSave from its tray menu before uninstalling. No process was stopped.' }
+$installRoot = [IO.Path]::GetFullPath((Join-Path $env:LOCALAPPDATA 'Programs/ClipToMd'))
+$settingsRoot = [IO.Path]::GetFullPath((Join-Path $env:APPDATA 'ClipToMd'))
+$exe = Join-Path $installRoot 'clip-to-md.exe'
+if (Get-Process -Name clip-to-md -ErrorAction SilentlyContinue) { throw 'Exit ClipToMd from its tray menu before uninstalling. No process was stopped.' }
 foreach ($root in @($installRoot, $settingsRoot)) {
     $ancestor = $root
     while ($ancestor) {
@@ -18,18 +18,18 @@ foreach ($root in @($installRoot, $settingsRoot)) {
     }
 }
 $runKey = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Run'
-$current = Get-ItemPropertyValue -LiteralPath $runKey -Name MdSave -ErrorAction SilentlyContinue
+$current = Get-ItemPropertyValue -LiteralPath $runKey -Name ClipToMd -ErrorAction SilentlyContinue
 if ($null -ne $current -and $current -ne ('"' + $exe + '"')) { throw 'Autostart points to another location; no files removed' }
-$shortcut = Get-MdSaveStartMenuShortcutState -ExecutablePath $exe
+$shortcut = Get-ClipToMdStartMenuShortcutState -ExecutablePath $exe
 if ($shortcut.Exists) {
     Remove-Item -LiteralPath $shortcut.Path -ErrorAction Stop
     if (Test-Path -LiteralPath $shortcut.Path) { throw 'Start Menu shortcut removal failed' }
 }
 if ($null -ne $current) {
-    Remove-ItemProperty -LiteralPath $runKey -Name MdSave
-    if ($null -ne (Get-ItemPropertyValue -LiteralPath $runKey -Name MdSave -ErrorAction SilentlyContinue)) { throw 'Autostart removal failed' }
+    Remove-ItemProperty -LiteralPath $runKey -Name ClipToMd
+    if ($null -ne (Get-ItemPropertyValue -LiteralPath $runKey -Name ClipToMd -ErrorAction SilentlyContinue)) { throw 'Autostart removal failed' }
 }
-$installedFiles = @('MdSave.exe', 'install-log.txt', 'LICENSE', 'third_party/dotnet/README.md',
+$installedFiles = @('clip-to-md.exe', 'install-log.txt', 'LICENSE', 'third_party/dotnet/README.md',
     'third_party/dotnet/NETCoreApp-MIT.txt', 'third_party/dotnet/NETCoreApp-THIRD-PARTY-NOTICES.txt',
     'third_party/dotnet/WindowsDesktop-MIT.txt', 'third_party/dotnet/NET-LIBRARY-LICENSE.txt')
 foreach ($entry in @(@($installRoot, $installedFiles), @($settingsRoot, @('settings.json','settings.json.tmp')))) {

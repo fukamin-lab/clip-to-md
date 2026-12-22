@@ -16,7 +16,7 @@ public sealed class ConflictDialog : Form
 {
     internal ConflictDialog(string fileName, bool topMost = false)
     {
-        Text = "MdSave - 同名ファイル";
+        Text = "ClipToMd - 同名ファイル";
         FormBorderStyle = FormBorderStyle.FixedDialog;
         MinimizeBox = false;
         MaximizeBox = false;

@@ -6,13 +6,13 @@
     <UseWindowsForms>true</UseWindowsForms>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
-    <AssemblyName>MdSave</AssemblyName>
+    <AssemblyName>clip-to-md</AssemblyName>
     <RootNamespace>MdSave</RootNamespace>
     <ApplicationHighDpiMode>PerMonitorV2</ApplicationHighDpiMode>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
-    <Version>1.0.0-rc.3.1</Version>
+    <Version>1.0.0</Version>
     <RuntimeFrameworkVersion>10.0.12</RuntimeFrameworkVersion>
-    <Product>Markdown保存ツール</Product>
+    <Product>ClipToMd</Product>
     <ApplicationIcon>mdsave.ico</ApplicationIcon>
   </PropertyGroup>
   <ItemGroup>

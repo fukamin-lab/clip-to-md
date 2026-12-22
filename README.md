@@ -1,24 +1,24 @@
-# Markdown保存ツール (MdSave)
+# ClipToMd (clip-to-md)
 
 OpenCode Desktop などでマウス選択した文章を、グローバルショートカット1発で
 指定フォルダへ Markdown (.md) ファイルとして保存する Windows 常駐ツール。
 完全ローカル動作・ネットワーク通信なし・管理者権限不要。
 
-> **リリース状態: Release Candidate（1.0.0-rc.3.1、公開準備中）**
+> **リリース状態: 正式版 1.0.0**
 >
 > | 項目 | 状態 |
 > |---|---|
 > | 実装 | 完了候補 |
 > | x64 ビルド / ARM64 ビルド | 成功（同一ソース・同一仕様） |
 > | Ox開発検証（単体テスト・スパイク・x64実機・パッケージ検証） | 実施済み |
-> | x64 Owner受入 | **既存RC3: 本人確認済み / 新候補: 保存・置き換えの差分確認済み** |
+> | x64 Owner受入 | **本人確認済み** |
 > | ARM64 Owner受入 | **実機未検証の試験版（正式サポート対象外）** |
 > | x64／ARM64 同等性 | **未受入** |
 >
 > 2026-09-19 の公開準備で、保存時のデータ保全・配布検証を修正し、同梱.NETを10.0.12へ更新。
-> 新候補の製品品質判定は **READY（正式対象のWindows x64）**。
+> 製品質判定は **READY（正式対象のWindows x64）**。
 > 更新・起動・小窓表示・元クリップボードの保持を実機確認し、新規保存・置き換えは本人確認済み。
-> この製品品質判定はGitHubのPublic化や公開監査全体の完了を意味しません。
+> 2026-12-22 に MdSave から clip-to-md へ改名し、履歴を整理して公開した。
 > 2026-09-19 に既存RC3のx64版についてOwnerが実機受け入れ済みと確認。
 > ARM64版への受け入れ結果の流用は行っていない。
 > 正式対象は **Windows x64**。ARM64はビルド・配布物検証までの試験版です。
@@ -32,17 +32,17 @@ OpenCode Desktop などでマウス選択した文章を、グローバルショ
 
 ## インストール（配布パッケージ）
 
-配布物は `dist\MdSave-RC3-win.zip`。**x64 版と ARM64 版の
+配布物は GitHub Releases の `clip-to-md-win.zip`。**x64 版と ARM64 版の
 両方を同梱**し、CPUに合う版を自動選択する。**ARM64版は実機未検証の試験版**。
 
 1. zip を展開する
-   - 更新時は、常駐中のMdSaveをトレイの「終了」で閉じてから実行する（設定と保存済みMarkdownは保持）
+   - 更新時は、常駐中のClipToMdをトレイの「終了」で閉じてから実行する（設定と保存済みMarkdownは保持）
 2. `install.cmd` をダブルクリック（管理者権限不要）
    - Windows のネイティブ アーキテクチャを自動判定（レジストリ値のため
      エミュレーション下でも正しく判定）
-   - 一致する版だけを `%LOCALAPPDATA%\Programs\MdSave\MdSave.exe` へ配置
+   - 一致する版だけを `%LOCALAPPDATA%\Programs\ClipToMd\clip-to-md.exe` へ配置
    - HKCU Run へ**配置した exe のパス**を自働起動登録
-   - 現在のユーザーのスタートメニューへ `MdSave` を登録（KOTODAMAのアプリ一覧からも選択できる）
+   - 現在のユーザーのスタートメニューへ `ClipToMd` を登録（KOTODAMAのアプリ一覧からも選択できる）
    - `install-log.txt` に選択結果を記録
    - `third_party\dotnet` のライセンスと通知も配置先へコピーする
    - ARM64 Windows で x64 版へ勝手にフォールバックすることはない
@@ -51,7 +51,7 @@ OpenCode Desktop などでマウス選択した文章を、グローバルショ
 配置前の確認だけなら `install.cmd -CheckOnly`。CPU種別、EXE、通知、配置先を読み取り、
 ファイル配置・自動起動登録・アプリ起動は行わない。Windows PowerShell 5.1以降を使用する。
 スクリプトの実行が組織のポリシー等で制限されている場合は、管理者の運用に従う。
-署名のない配布物なので、取得元と `MdSave-RC3-win.zip.sha256` の一致を確認して利用する。
+署名のない配布物なので、取得元と `clip-to-md-win.zip.sha256` の一致を確認して利用する。
 
 ## 配置されたアーキテクチャの確認
 
@@ -60,7 +60,7 @@ OpenCode Desktop などでマウス選択した文章を、グローバルショ
 - 標準手段での確認例（PowerShell）:
 
 ```powershell
-$b = [IO.File]::ReadAllBytes("$env:LOCALAPPDATA\Programs\MdSave\MdSave.exe")
+$b = [IO.File]::ReadAllBytes("$env:LOCALAPPDATA\Programs\ClipToMd\clip-to-md.exe")
 $pe = [BitConverter]::ToInt32($b, 0x3C)
 "Machine=0x{0:X4}" -f [BitConverter]::ToUInt16($b, $pe + 4)
 # 0x8664 = x64 / 0xAA64 = ARM64
@@ -116,19 +116,19 @@ Ctrl / Alt / Win のいずれかを含む組み合わせのみ登録できる。
 
 ## 自動起動の仕組み
 
-`HKCU\Software\Microsoft\Windows\CurrentVersion\Run` の値 `MdSave` に
+`HKCU\Software\Microsoft\Windows\CurrentVersion\Run` の値 `ClipToMd` に
 exe のフルパスを登録する（ユーザー権限のみ）。ログイン時にトレイへ常駐する。
-パスは `install.cmd` が `%LOCALAPPDATA%\Programs\MdSave\` に固定するため、
+パスは `install.cmd` が `%LOCALAPPDATA%\Programs\ClipToMd\` に固定するため、
 ダウンロードフォルダから exe を移動しても壊れない。
 
 ## アンインストール
 
-トレイの「終了」でMdSaveを閉じ、パッケージ同梱の `uninstall.cmd` を実行。以下を削除する:
+トレイの「終了」でClipToMdを閉じ、パッケージ同梱の `uninstall.cmd` を実行。以下を削除する:
 
 - HKCU Run の自働起動登録
-- 配置先のMdSaveを指すスタートメニュー項目（別の実行先や引数がある同名項目は保全して停止）
-- `%APPDATA%\MdSave` 内の既知の設定ファイル
-- `%LOCALAPPDATA%\Programs\MdSave` 内のEXE・ログ・ライセンスと通知
+- 配置先のClipToMdを指すスタートメニュー項目（別の実行先や引数がある同名項目は保全して停止）
+- `%APPDATA%\ClipToMd` 内の既知の設定ファイル
+- `%LOCALAPPDATA%\Programs\ClipToMd` 内のEXE・ログ・ライセンスと通知
 
 保存済みMarkdownや不明なファイルは、設定・配置フォルダ内にあっても残す。
 フォルダは空の場合だけ削除する。実行中のプロセス、別の実行先を指す自動起動登録、
@@ -138,8 +138,8 @@ exe のフルパスを登録する（ユーザー権限のみ）。ログイン�
 
 | アーキ | 成果物 | 証拠レベル |
 |---|---|---|
-| x64 | `win-x64\MdSave.exe`（PE: 0x8664 検証済み） | **正式対象**。既存RC3のOwner受入と1.0.0-rc.3.1の変更部分の実機確認済み |
-| ARM64 | `win-arm64\MdSave.exe`（PE: 0xAA64 検証済み） | **試験版・正式対象外**。クロスビルド＋配布物検証まで。実機受け入れは未実施 |
+| x64 | `win-x64\clip-to-md.exe`（PE: 0x8664 検証済み） | **正式対象**。Owner受入と1.0.0の実機確認済み |
+| ARM64 | `win-arm64\clip-to-md.exe`（PE: 0xAA64 検証済み） | **試験版・正式対象外**。クロスビルド＋配布物検証まで。実機受け入れは未実施 |
 
 両版とも同一ソース・同一仕様から生成。アーキテクチャによる機能差・UI差はない
 （コード監査と PE 検証の記録は docs/ACCEPTANCE_TEST.md の Ox開発検証節を参照）。
@@ -173,12 +173,12 @@ EXE 以外のファイルなしの空フォルダでの起動を実機確認済�
 
 自己完結型 EXE に含まれる .NET コンポーネントのライセンスと第三者通知は
 [third_party/dotnet](third_party/dotnet/README.md) に記載し、配布ZIPにも同梱する。
-MdSave自体は [MITライセンス](LICENSE) です。第三者コンポーネントには各コンポーネントの条件が適用されます。
+ClipToMd自体は [MITライセンス](LICENSE) です。第三者コンポーネントには各コンポーネントの条件が適用されます。
 
 ## 開発
 
 - Windowsと.NET SDK 10.0.401が必要（`global.json`で固定）。実行用.NET 10.0.12はEXEへ同梱する
-- ビルド＋パッケージ組立: `build.cmd` → `dist\MdSave-RC3-win.zip` と `.sha256`
+- ビルド＋パッケージ組立: `build.cmd` → `dist\clip-to-md-win.zip` と `.sha256`
   - 一意の作業フォルダへ組み立て、検証に通った候補だけを最終ZIPへ配置する。失敗時は従来のZIPを保持する
 - 単体テスト: `dotnet test tests\MdSave.Tests`
 - 配布物検証: `powershell -NoProfile -File setup\verify-package.ps1`（全ファイルのハッシュ、ZIPハッシュ、必須通知、CPU種別、文書リンク）

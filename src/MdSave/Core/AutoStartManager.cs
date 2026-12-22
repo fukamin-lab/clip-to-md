@@ -6,7 +6,8 @@ namespace MdSave.Core;
 public static class AutoStartManager
 {
     private const string RunKeyPath = @"Software\Microsoft\Windows\CurrentVersion\Run";
-    public const string ValueName = "MdSave";
+    public const string ValueName = "ClipToMd";
+    private const string LegacyValueName = "MdSave";
 
     /// <summary>(Re)writes the Run entry to the current executable path.</summary>
     public static bool EnsureRegistered()
@@ -20,6 +21,8 @@ public static class AutoStartManager
                 return false;
             }
             key.SetValue(ValueName, $"\"{Environment.ProcessPath}\"", RegistryValueKind.String);
+            // Remove the pre-rename entry so only ClipToMd remains.
+            key.DeleteValue(LegacyValueName, throwOnMissingValue: false);
             return true;
         }
         catch
@@ -34,6 +37,7 @@ public static class AutoStartManager
         {
             using var key = Registry.CurrentUser.OpenSubKey(RunKeyPath, writable: true);
             key?.DeleteValue(ValueName, throwOnMissingValue: false);
+            key?.DeleteValue(LegacyValueName, throwOnMissingValue: false);
         }
         catch
         {

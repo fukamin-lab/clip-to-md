@@ -148,7 +148,7 @@ public sealed class HotkeySettingsForm : Form
         }
         else
         {
-            MessageBox.Show(this, "このショートカットは登録できませんでした", "MdSave",
+            MessageBox.Show(this, "このショートカットは登録できませんでした", "ClipToMd",
                 MessageBoxButtons.OK, MessageBoxIcon.Warning);
         }
     }

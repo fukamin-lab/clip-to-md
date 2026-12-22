@@ -1,7 +1,7 @@
 # Reads the PE header machine field of an executable.
 # 0x8664 = x64 (AMD64), 0xAA64 = ARM64
 param(
-    [string]$Path = (Join-Path $env:LOCALAPPDATA 'Programs\MdSave\MdSave.exe')
+    [string]$Path = (Join-Path $env:LOCALAPPDATA 'Programs\ClipToMd\clip-to-md.exe')
 )
 
 if (-not (Test-Path -LiteralPath $Path)) {

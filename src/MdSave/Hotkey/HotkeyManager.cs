@@ -124,7 +124,7 @@ public sealed class HotkeyManager : IDisposable
         {
             var cp = new CreateParams
             {
-                Caption = "MdSave message window",
+                Caption = "ClipToMd message window",
                 Style = 0,
                 ExStyle = 0,
                 Parent = IntPtr.Zero,

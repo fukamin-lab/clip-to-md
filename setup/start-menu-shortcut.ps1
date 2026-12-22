@@ -1,9 +1,9 @@
 # Shared by install/uninstall and by shortcut-only repairs of an existing install.
-function Get-MdSaveStartMenuShortcutState {
+function Get-ClipToMdStartMenuShortcutState {
     param([Parameter(Mandatory = $true)][string]$ExecutablePath)
     if ([string]::IsNullOrWhiteSpace($env:APPDATA)) { throw 'APPDATA is unavailable' }
     $target = [IO.Path]::GetFullPath($ExecutablePath)
-    $shortcutPath = [IO.Path]::GetFullPath((Join-Path $env:APPDATA 'Microsoft/Windows/Start Menu/Programs/MdSave.lnk'))
+    $shortcutPath = [IO.Path]::GetFullPath((Join-Path $env:APPDATA 'Microsoft/Windows/Start Menu/Programs/ClipToMd.lnk'))
     $ancestor = $shortcutPath
     while ($ancestor) {
         if ((Test-Path -LiteralPath $ancestor) -and
@@ -26,22 +26,22 @@ function Get-MdSaveStartMenuShortcutState {
     return [pscustomobject]@{ Path = $shortcutPath; Target = $target; Exists = $exists }
 }
 
-function Install-MdSaveStartMenuShortcut {
+function Install-ClipToMdStartMenuShortcut {
     param([Parameter(Mandatory = $true)][string]$ExecutablePath)
-    $state = Get-MdSaveStartMenuShortcutState -ExecutablePath $ExecutablePath
+    $state = Get-ClipToMdStartMenuShortcutState -ExecutablePath $ExecutablePath
     if (!$state.Exists) {
         # Stage outside the Start Menu, then move without replacing an existing link.
-        $temporaryDirectory = [IO.Path]::GetFullPath((Join-Path ([IO.Path]::GetTempPath()) ('MdSaveShortcut-' + [Guid]::NewGuid().ToString('N'))))
+        $temporaryDirectory = [IO.Path]::GetFullPath((Join-Path ([IO.Path]::GetTempPath()) ('ClipToMdShortcut-' + [Guid]::NewGuid().ToString('N'))))
         if (Test-Path -LiteralPath $temporaryDirectory) { throw 'Shortcut staging directory already exists' }
         New-Item -ItemType Directory -Path $temporaryDirectory -ErrorAction Stop | Out-Null
         try {
-            $temporaryLink = Join-Path $temporaryDirectory 'MdSave.lnk'
+            $temporaryLink = Join-Path $temporaryDirectory 'ClipToMd.lnk'
             $shell = New-Object -ComObject WScript.Shell
             $link = $shell.CreateShortcut($temporaryLink)
             $link.TargetPath = $state.Target
             $link.WorkingDirectory = [IO.Path]::GetDirectoryName($state.Target)
             $link.IconLocation = $state.Target + ',0'
-            $link.Description = 'MdSave'
+            $link.Description = 'ClipToMd'
             $link.Save()
             $saved = $shell.CreateShortcut($temporaryLink)
             if (!$saved.TargetPath.Equals($state.Target, [StringComparison]::OrdinalIgnoreCase) -or $saved.Arguments -ne '') {
@@ -56,7 +56,7 @@ function Install-MdSaveStartMenuShortcut {
             if (!$resolvedDirectory.StartsWith($temporaryRoot, [StringComparison]::OrdinalIgnoreCase)) { throw 'Shortcut staging cleanup escaped temp directory' }
             $items = @(Get-ChildItem -LiteralPath $temporaryDirectory -Force)
             if ((Get-Item -LiteralPath $temporaryDirectory -Force).Attributes -band [IO.FileAttributes]::ReparsePoint -or
-                @($items | Where-Object { $_.Name -ne 'MdSave.lnk' -or $_.PSIsContainer -or
+                @($items | Where-Object { $_.Name -ne 'ClipToMd.lnk' -or $_.PSIsContainer -or
                     ($_.Attributes -band [IO.FileAttributes]::ReparsePoint) }).Count) {
                 throw "Unexpected shortcut staging contents; preserved: $temporaryDirectory"
             }
@@ -64,7 +64,7 @@ function Install-MdSaveStartMenuShortcut {
             if (Test-Path -LiteralPath $temporaryDirectory) { throw 'Shortcut staging cleanup failed' }
         }
     }
-    $state = Get-MdSaveStartMenuShortcutState -ExecutablePath $ExecutablePath
+    $state = Get-ClipToMdStartMenuShortcutState -ExecutablePath $ExecutablePath
     if (!$state.Exists) { throw 'Start Menu shortcut was not created' }
     Write-Output "Start Menu shortcut ready: $($state.Path)"
 }
