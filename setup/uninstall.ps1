@@ -18,7 +18,7 @@ foreach ($root in @($installRoot, $settingsRoot)) {
     }
 }
 $runKey = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Run'
-$current = Get-ItemPropertyValue -LiteralPath $runKey -Name ClipToMd -ErrorAction SilentlyContinue
+$current = Get-RunValueOrNull -Path $runKey -Name ClipToMd
 if ($null -ne $current -and $current -ne ('"' + $exe + '"')) { throw 'Autostart points to another location; no files removed' }
 foreach ($shortcutName in @('ClipToMd.lnk', 'ClipToMd Settings.lnk')) {
     $shortcut = Get-ClipToMdStartMenuShortcutState -ExecutablePath $exe -Name $shortcutName
@@ -29,12 +29,12 @@ foreach ($shortcutName in @('ClipToMd.lnk', 'ClipToMd Settings.lnk')) {
 }
 if ($null -ne $current) {
     Remove-ItemProperty -LiteralPath $runKey -Name ClipToMd
-    if ($null -ne (Get-ItemPropertyValue -LiteralPath $runKey -Name ClipToMd -ErrorAction SilentlyContinue)) { throw 'Autostart removal failed' }
+    if ($null -ne (Get-RunValueOrNull -Path $runKey -Name ClipToMd)) { throw 'Autostart removal failed' }
 }
 # Legacy autostart from the pre-rename MdSave install, only when it
 # points at the legacy install location.
 $legacyExe = Join-Path (Join-Path $env:LOCALAPPDATA 'Programs/MdSave') 'MdSave.exe'
-$legacyCurrent = Get-ItemPropertyValue -LiteralPath $runKey -Name MdSave -ErrorAction SilentlyContinue
+$legacyCurrent = Get-RunValueOrNull -Path $runKey -Name MdSave
 if ($null -ne $legacyCurrent -and $legacyCurrent -eq ('"' + $legacyExe + '"')) {
     Remove-ItemProperty -LiteralPath $runKey -Name MdSave
 }
