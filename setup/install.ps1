@@ -113,7 +113,7 @@ try {
         # this install or at the legacy MdSave install it replaces.
         $legacyExe = Join-Path (Join-Path $env:LOCALAPPDATA 'Programs/MdSave') 'MdSave.exe'
         foreach ($pair in @(@('ClipToMd', ('"' + $exe + '"')), @('MdSave', ('"' + $legacyExe + '"')))) {
-            $value = Get-ItemPropertyValue -LiteralPath $runKey -Name $pair[0] -ErrorAction SilentlyContinue
+            $value = Get-RunValueOrNull -Path $runKey -Name $pair[0]
             if ($null -ne $value -and $value -eq $pair[1]) { Remove-ItemProperty -LiteralPath $runKey -Name $pair[0] }
         }
     }

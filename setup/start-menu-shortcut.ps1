@@ -1,4 +1,15 @@
 # Shared by install/uninstall and by shortcut-only repairs of an existing install.
+function Get-RunValueOrNull {
+    param(
+        [Parameter(Mandatory = $true)][string]$Path,
+        [Parameter(Mandatory = $true)][string]$Name
+    )
+    # Get-ItemPropertyValue throws a terminating error for a missing
+    # value on some PowerShell builds; treat that as "absent".
+    try { return Get-ItemPropertyValue -LiteralPath $Path -Name $Name -ErrorAction Stop }
+    catch { return $null }
+}
+
 function Get-ClipToMdStartMenuShortcutState {
     param(
         [Parameter(Mandatory = $true)][string]$ExecutablePath,
