@@ -147,6 +147,8 @@ try {
             Assert ($link.Hotkey -eq '') 'Resident shortcut has a shortcut key'
         } finally {
             Remove-Item -LiteralPath (Join-Path $settingsDir 'settings.json')
+            # Restore the default on-demand state for the following cases.
+            & $install | Out-Null
         }
     }
     Test-Case 'update preserves an existing matching shortcut' {
