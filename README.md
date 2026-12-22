@@ -44,7 +44,7 @@ OpenCode Desktop などでマウス選択した文章を、ショートカット
      エミュレーション下でも正しく判定）
    - 一致する版だけを `%LOCALAPPDATA%\Programs\ClipToMd\clip-to-md.exe` へ配置
    - 既定（都度起動モード）では自動起動は登録しない。設定で常駐モードにしている場合のみ、HKCU Run へ**配置した exe のパス**を自動起動登録する
-   - 現在のユーザーのスタートメニューへ `ClipToMd`（取り込み用。ショートカットキー割り当てつき）と `ClipToMd 設定` を登録（KOTODAMAのアプリ一覧からも選択できる）
+   - 現在のユーザーのスタートメニューへ `ClipToMd`（取り込み用。ショートカットキー割り当てつき）と `ClipToMd Settings` を登録（KOTODAMAのアプリ一覧からも選択できる）
    - `install-log.txt` に選択結果を記録
    - `third_party\dotnet` のライセンスと通知も配置先へコピーする
    - ARM64 Windows で x64 版へ勝手にフォールバックすることはない
@@ -137,7 +137,7 @@ Win キーを含む組み合わせは使えない。
 トレイの「終了」でClipToMdを閉じ、パッケージ同梱の `uninstall.cmd` を実行。以下を削除する:
 
 - HKCU Run の自働起動登録
-- 配置先のClipToMdを指すスタートメニュー項目（`ClipToMd` と `ClipToMd 設定`。別の実行先を指す同名項目は保全して停止）
+- 配置先のClipToMdを指すスタートメニュー項目（`ClipToMd` と `ClipToMd Settings`。別の実行先を指す同名項目は保全して停止）
 - `%APPDATA%\ClipToMd` 内の既知の設定ファイル
 - `%LOCALAPPDATA%\Programs\ClipToMd` 内のEXE・ログ・ライセンスと通知
 
