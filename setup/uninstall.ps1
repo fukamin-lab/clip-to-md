@@ -20,7 +20,7 @@ foreach ($root in @($installRoot, $settingsRoot)) {
 $runKey = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Run'
 $current = Get-ItemPropertyValue -LiteralPath $runKey -Name ClipToMd -ErrorAction SilentlyContinue
 if ($null -ne $current -and $current -ne ('"' + $exe + '"')) { throw 'Autostart points to another location; no files removed' }
-foreach ($shortcutName in @('ClipToMd.lnk', 'ClipToMd 設定.lnk')) {
+foreach ($shortcutName in @('ClipToMd.lnk', 'ClipToMd Settings.lnk')) {
     $shortcut = Get-ClipToMdStartMenuShortcutState -ExecutablePath $exe -Name $shortcutName
     if ($shortcut.Exists) {
         Remove-Item -LiteralPath $shortcut.Path -ErrorAction Stop

@@ -6,7 +6,7 @@ namespace MdSave.Core;
 /// <summary>
 /// Manages the Start Menu shortcuts used by the on-demand (non-resident)
 /// mode: "ClipToMd" launches a single capture (and carries the shortcut
-/// key), "ClipToMd 設定" opens the settings form. Shortcut keys are the
+/// key), "ClipToMd Settings" opens the settings form. Shortcut keys are the
 /// Windows .lnk mechanism, so no process has to stay resident to listen
 /// for the key. Uses WScript.Shell through COM (dynamic), which is the
 /// same mechanism the setup scripts use.
@@ -19,7 +19,7 @@ public static class ShortcutHelper
 
     public static string SettingsShortcutPath => Path.Combine(
         Environment.GetFolderPath(Environment.SpecialFolder.StartMenu),
-        "Programs", "ClipToMd 設定.lnk");
+        "Programs", "ClipToMd Settings.lnk");
 
     /// <summary>
     /// The WScript.Shell hotkey string for a combo (e.g. "Ctrl+M"), or null
@@ -93,7 +93,7 @@ public static class ShortcutHelper
             {
                 return;
             }
-            WriteShortcut(SettingsShortcutPath, exe, "", "", "ClipToMd 設定");
+            WriteShortcut(SettingsShortcutPath, exe, "", "", "ClipToMd Settings");
         }
         catch
         {

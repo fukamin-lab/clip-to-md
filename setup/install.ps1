@@ -58,7 +58,7 @@ $exe = Join-Path $destination 'clip-to-md.exe'
         }
     }
 Get-ClipToMdStartMenuShortcutState -ExecutablePath $exe | Out-Null
-    Get-ClipToMdStartMenuShortcutState -ExecutablePath $exe -Name 'ClipToMd 設定.lnk' | Out-Null
+    Get-ClipToMdStartMenuShortcutState -ExecutablePath $exe -Name 'ClipToMd Settings.lnk' | Out-Null
 # Do not follow a redirected install directory, including any existing ancestor.
 $ancestor = [IO.Path]::GetFullPath($destination)
 while ($ancestor) {
@@ -117,7 +117,7 @@ try {
             if ($null -ne $value -and $value -eq $pair[1]) { Remove-ItemProperty -LiteralPath $runKey -Name $pair[0] }
         }
     }
-    Install-ClipToMdStartMenuShortcut -ExecutablePath $exe -Name 'ClipToMd 設定.lnk' -Description 'ClipToMd 設定'
+    Install-ClipToMdStartMenuShortcut -ExecutablePath $exe -Name 'ClipToMd Settings.lnk' -Description 'ClipToMd 設定'
     $modeLabel = if ($residentMode) { 'resident' } else { 'on-demand' }
     @('ClipToMd installation log', "native-os : $native", "selected : $selected", "installed : $exe", "mode : $modeLabel",
       "sha256 : $((Get-FileHash -LiteralPath $exe).Hash)") | Set-Content -LiteralPath (Join-Path $destination 'install-log.txt') -Encoding UTF8
