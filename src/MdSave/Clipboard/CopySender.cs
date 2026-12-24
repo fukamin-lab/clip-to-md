@@ -72,6 +72,33 @@ internal static class CopySender
         }
     }
 
+    private const ushort VkTab = 0x09;
+
+    /// <summary>
+    /// Sends a quick Alt+Tab: switches the foreground to the most recently
+    /// used window. Used by the on-demand mode when the shell (taskbar)
+    /// holds the foreground after a shortcut-key launch.
+    /// </summary>
+    public static void SendAltTab()
+    {
+        ushort scanTab = (ushort)NativeMethods.MapVirtualKey(VkTab, NativeMethods.MAPVK_VK_TO_VSC);
+        ushort scanAlt = (ushort)NativeMethods.MapVirtualKey(VkMenu, NativeMethods.MAPVK_VK_TO_VSC);
+
+        var inputs = new NativeMethods.INPUT[4];
+        inputs[0] = Key(VkMenu, scanAlt, down: true);
+        inputs[1] = Key(VkTab, scanTab, down: true);
+        inputs[2] = Key(VkTab, scanTab, down: false);
+        inputs[3] = Key(VkMenu, scanAlt, down: false);
+
+        uint sent = NativeMethods.SendInput((uint)inputs.Length, inputs, System.Runtime.InteropServices.Marshal.SizeOf<NativeMethods.INPUT>());
+        LastSent = sent;
+        LastWin32Error = System.Runtime.InteropServices.Marshal.GetLastWin32Error();
+        if (sent != inputs.Length)
+        {
+            throw new InvalidOperationException($"SendInput (Alt+Tab) sent {sent}/{inputs.Length} (win32err={LastWin32Error})");
+        }
+    }
+
     public static uint LastSent { get; private set; }
     public static int LastWin32Error { get; private set; }
 

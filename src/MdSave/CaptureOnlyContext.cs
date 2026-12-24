@@ -1,3 +1,5 @@
+using System.Diagnostics;
+using System.Text;
 using MdSave.Capture;
 using MdSave.Clipboard;
 using MdSave.Core;
@@ -44,11 +46,66 @@ public sealed class CaptureOnlyContext : ApplicationContext
         {
             _kickoff.Stop();
             _kickoff.Dispose();
+            RecoverForegroundIfShell();
             AppLog.Write("capture-only: kickoff, invoking HandleHotkey");
             _capture.HandleHotkey(IsMiniOpen(), _listener.Current.Modifiers, _listener.Current.VirtualKey);
         };
         _kickoff.Start();
         AppLog.Write($"capture-only: context ready, combo={combo.Display}");
+    }
+
+    // When Explorer launches this process from the shortcut key, the
+    // taskbar (Shell_TrayWnd) holds the foreground, not the app the user
+    // was working in, so a synthetic Ctrl+C would go nowhere (measured
+    // 2026-12-24: three copy timeouts with fg=Shell_TrayWnd). Switch back
+    // to the previous window with Alt+Tab before capturing.
+    private void RecoverForegroundIfShell()
+    {
+        var fg = NativeMethods.GetForegroundWindow();
+        if (fg != IntPtr.Zero && !IsShellWindow(fg))
+        {
+            return;
+        }
+
+        AppLog.Write($"capture-only: foreground is the shell ({ClassNameOf(fg)}); sending Alt+Tab to return to the previous window");
+        try
+        {
+            CopySender.SendAltTab();
+        }
+        catch (Exception ex)
+        {
+            AppLog.Write($"capture-only: Alt+Tab send failed: {ex.GetType().Name}: {ex.Message}");
+            return;
+        }
+
+        var sw = Stopwatch.StartNew();
+        while (sw.ElapsedMilliseconds < 1000)
+        {
+            Thread.Sleep(20);
+            fg = NativeMethods.GetForegroundWindow();
+            if (fg != IntPtr.Zero && !IsShellWindow(fg))
+            {
+                break;
+            }
+        }
+        AppLog.Write($"capture-only: foreground after Alt+Tab: {ClassNameOf(fg)}");
+    }
+
+    private static bool IsShellWindow(IntPtr hwnd)
+    {
+        string cls = ClassNameOf(hwnd);
+        return cls is "Shell_TrayWnd" or "Shell_SecondaryTrayWnd" or "Progman" or "WorkerW";
+    }
+
+    private static string ClassNameOf(IntPtr hwnd)
+    {
+        if (hwnd == IntPtr.Zero)
+        {
+            return "none";
+        }
+        var sb = new StringBuilder(256);
+        NativeMethods.GetClassName(hwnd, sb, sb.Capacity);
+        return sb.ToString();
     }
 
     private bool IsMiniOpen() => _miniWindow is { IsDisposed: false } && _miniWindow.Visible;
