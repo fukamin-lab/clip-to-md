@@ -1,3 +1,5 @@
+using System.Diagnostics;
+using System.Runtime.InteropServices;
 using MdSave.Core;
 using MdSave.UI;
 
@@ -8,7 +10,8 @@ internal static class Program
     [STAThread]
     private static void Main(string[] args)
     {
-        AppLog.Write($"main: start args=[{string.Join(" ", args)}]");
+        var scheduling = NormalizeScheduling();
+        AppLog.Write($"main: start args=[{string.Join(" ", args)}] scheduling={scheduling}");
         ApplicationConfiguration.Initialize();
 
         var captureOnly = args.Any(a => string.Equals(a, "--capture", StringComparison.OrdinalIgnoreCase));
@@ -29,6 +32,63 @@ internal static class Program
 
         RunSettings(settings);
     }
+
+    /// <summary>
+    /// The resident must answer a global hotkey instantly even while the PC
+    /// is busy. When the process is launched from a low-priority parent
+    /// (Task Scheduler defaults to BelowNormal) its threads can be starved
+    /// for seconds under load; that showed up as a multi-second delay
+    /// between capture success and the mini window appearing. Normalize the
+    /// scheduling state at startup: AboveNormal priority plus an opt-out of
+    /// power throttling (EcoQoS).
+    /// </summary>
+    private static string NormalizeScheduling()
+    {
+        var notes = new List<string>();
+        try
+        {
+            using var self = Process.GetCurrentProcess();
+            self.PriorityClass = ProcessPriorityClass.AboveNormal;
+            notes.Add($"priority={self.PriorityClass}");
+        }
+        catch (Exception ex)
+        {
+            notes.Add($"priority-failed={ex.GetType().Name}");
+        }
+
+        try
+        {
+            var state = new PowerThrottlingState
+            {
+                Version = 1,
+                ControlMask = 0x1, // PROCESS_POWER_THROTTLING_EXECUTION_SPEED
+                StateMask = 0,
+            };
+            var ok = SetProcessInformation(GetCurrentProcess(), 4 /* ProcessPowerThrottling */,
+                ref state, (uint)Marshal.SizeOf<PowerThrottlingState>());
+            notes.Add(ok ? "throttling=off" : $"throttling-failed err={Marshal.GetLastWin32Error()}");
+        }
+        catch (Exception ex)
+        {
+            notes.Add($"throttling-failed={ex.GetType().Name}");
+        }
+
+        return string.Join(" ", notes);
+    }
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct PowerThrottlingState
+    {
+        public uint Version;
+        public uint ControlMask;
+        public uint StateMask;
+    }
+
+    [DllImport("kernel32.dll", SetLastError = true)]
+    private static extern bool SetProcessInformation(IntPtr process, int infoClass, ref PowerThrottlingState info, uint size);
+
+    [DllImport("kernel32.dll")]
+    private static extern IntPtr GetCurrentProcess();
 
     private static void RunResident()
     {
