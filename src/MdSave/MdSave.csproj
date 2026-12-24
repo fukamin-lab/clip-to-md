@@ -10,7 +10,7 @@
     <RootNamespace>MdSave</RootNamespace>
     <ApplicationHighDpiMode>PerMonitorV2</ApplicationHighDpiMode>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
-    <Version>1.1.1</Version>
+    <Version>1.1.2</Version>
     <RuntimeFrameworkVersion>10.0.12</RuntimeFrameworkVersion>
     <Product>ClipToMd</Product>
     <ApplicationIcon>mdsave.ico</ApplicationIcon>

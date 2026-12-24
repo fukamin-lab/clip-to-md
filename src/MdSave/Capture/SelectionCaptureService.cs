@@ -1,5 +1,7 @@
 using System.Diagnostics;
+using System.Text;
 using MdSave.Clipboard;
+using MdSave.Core;
 
 namespace MdSave.Capture;
 
@@ -82,8 +84,10 @@ public sealed class SelectionCaptureService : IDisposable
         }
 
         IntPtr fg = NativeMethods.GetForegroundWindow();
+        AppLog.Write($"capture: hotkey, fg={DescribeWindow(fg)}");
         if (fg == IntPtr.Zero || (RejectOwnForegroundWindow && IsOwnWindow(fg)))
         {
+            AppLog.Write("capture: fail reason=foreground-unavailable-or-own");
             Fail("選択したテキストを取得できませんでした");
             return;
         }
@@ -98,6 +102,7 @@ public sealed class SelectionCaptureService : IDisposable
         {
             // Clipboard locked by another process; nothing was modified.
             DebugSnapshotNull = true;
+            AppLog.Write("capture: fail reason=clipboard-snapshot-unavailable");
             Fail("選択したテキストを取得できませんでした");
             return;
         }
@@ -113,11 +118,15 @@ public sealed class SelectionCaptureService : IDisposable
             var keys = CopySender.BuildReleaseWaitKeys(hotkeyModifiers, (ushort)hotkeyVirtualKey);
             DebugLastWaitKeys = keys;
             CopySender.WaitForPhysicalRelease(keys, KeyReleaseWait);
+            var stillDown = keys.Where(k => CopySender.AnyKeyDown(k)).ToList();
+            AppLog.Write($"capture: release-wait done, stillDown=[{string.Join(",", stillDown.Select(k => "0x" + k.ToString("X2")))}]");
             CopySender.SendCtrlC();
+            AppLog.Write($"capture: sendInput sent={CopySender.LastSent} err={CopySender.LastWin32Error} baseline={_baselineSequence}");
         }
         catch (Exception ex)
         {
             DebugSendException = ex.ToString();
+            AppLog.Write($"capture: fail reason=send-exception {ex.GetType().Name}: {ex.Message}");
             FailAndRestore();
             return;
         }
@@ -178,6 +187,7 @@ public sealed class SelectionCaptureService : IDisposable
             if (_clock.ElapsedMilliseconds >= _deadlineTicks)
             {
                 DebugTimeoutHit = true;
+                AppLog.Write($"capture: fail reason=copy-timeout polls={DebugPolls} baseline={_baselineSequence}");
                 _pollTimer.Stop();
                 FailAndRestore();
             }
@@ -204,6 +214,7 @@ public sealed class SelectionCaptureService : IDisposable
 
         if (_clock.ElapsedMilliseconds >= _readDeadlineTicks)
         {
+            AppLog.Write($"capture: fail reason=changed-but-unreadable polls={DebugPolls} readAttempts={DebugReadAttempts} observedSeq={DebugObservedSeq}");
             _pollTimer.Stop();
             FailAndRestore();
         }
@@ -253,6 +264,34 @@ public sealed class SelectionCaptureService : IDisposable
         {
             _state = CaptureState.Idle;
         }
+    }
+
+    private static string DescribeWindow(IntPtr hwnd)
+    {
+        if (hwnd == IntPtr.Zero)
+        {
+            return "none";
+        }
+        var className = new StringBuilder(256);
+        NativeMethods.GetClassName(hwnd, className, className.Capacity);
+        var titleBuilder = new StringBuilder(512);
+        NativeMethods.GetWindowText(hwnd, titleBuilder, titleBuilder.Capacity);
+        string title = titleBuilder.ToString();
+        if (title.Length > 80)
+        {
+            title = title[..80];
+        }
+        NativeMethods.GetWindowThreadProcessId(hwnd, out uint pid);
+        string proc = "?";
+        try
+        {
+            proc = Process.GetProcessById((int)pid).ProcessName;
+        }
+        catch
+        {
+            // Process may have exited; pid alone is still useful.
+        }
+        return $"hwnd=0x{hwnd.ToInt64():X} class={className} title=\"{title}\" pid={pid} proc={proc}";
     }
 
     private static bool IsOwnWindow(IntPtr hwnd)
