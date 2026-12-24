@@ -237,6 +237,7 @@ public sealed class SelectionCaptureService : IDisposable
     {
         var originalText = _pendingSnapshot?.OriginalText;
         RestorePending();
+        AppLog.Write($"capture: succeeded polls={DebugPolls} readAttempts={DebugReadAttempts} textLen={selected.Length}");
         Succeeded?.Invoke(new CaptureResult(selected, originalText, _cursorAtHotkey));
     }
 
