@@ -63,7 +63,12 @@ public static class ShortcutHelper
         }
     }
 
-    /// <summary>Removes the shortcut key (the shortcut itself stays).</summary>
+    /// <summary>
+    /// Removes the shortcut key (the shortcut itself stays, recreated
+    /// without a key). The file is deleted and rewritten rather than edited
+    /// in place: Explorer keeps a shell hotkey registration alive when the
+    /// .lnk is merely edited, and only releases it once the file is gone.
+    /// </summary>
     public static void ClearHotkey()
     {
         try
@@ -72,10 +77,12 @@ public static class ShortcutHelper
             {
                 return;
             }
-            var shell = CreateShell();
-            var link = shell.CreateShortcut(CaptureShortcutPath);
-            link.Hotkey = "";
-            link.Save();
+            var exe = Environment.ProcessPath;
+            if (string.IsNullOrEmpty(exe))
+            {
+                return;
+            }
+            WriteShortcut(CaptureShortcutPath, exe, "", "", "ClipToMd");
         }
         catch
         {
@@ -115,6 +122,13 @@ public static class ShortcutHelper
         if (!string.IsNullOrEmpty(directory))
         {
             Directory.CreateDirectory(directory);
+        }
+        // Always write a fresh file: editing an existing .lnk in place
+        // leaves Explorer's registration for the previous shortcut key
+        // alive, so a removed or changed key would keep firing.
+        if (File.Exists(path))
+        {
+            File.Delete(path);
         }
         var shell = CreateShell();
         var link = shell.CreateShortcut(path);

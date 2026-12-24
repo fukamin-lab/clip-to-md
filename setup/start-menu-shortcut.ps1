@@ -52,6 +52,19 @@ function Install-ClipToMdStartMenuShortcut {
         [string]$Description = 'ClipToMd'
     )
     $state = Get-ClipToMdStartMenuShortcutState -ExecutablePath $ExecutablePath -Name $Name
+    if ($state.Exists) {
+        # When the shortcut key changes, delete the file and let the
+        # create path below write a fresh link. Editing a .lnk in place
+        # does not release Explorer's shell hotkey registration for the
+        # old key; the registration only goes away with the file.
+        $normalizeHk = { param($s) if ($null -eq $s) { '' } else { (($s -split '\+') | ForEach-Object { $_.Trim().ToLower() } | Sort-Object) -join '+' } }
+        $shellPeek = New-Object -ComObject WScript.Shell
+        $existingLink = $shellPeek.CreateShortcut($state.Path)
+        if ((& $normalizeHk $existingLink.Hotkey) -ne (& $normalizeHk $Hotkey)) {
+            Remove-Item -LiteralPath $state.Path -Force -ErrorAction Stop
+            $state = Get-ClipToMdStartMenuShortcutState -ExecutablePath $ExecutablePath -Name $Name
+        }
+    }
     if (!$state.Exists) {
         # Stage outside the Start Menu, then move without replacing an existing link.
         $temporaryDirectory = [IO.Path]::GetFullPath((Join-Path ([IO.Path]::GetTempPath()) ('ClipToMdShortcut-' + [Guid]::NewGuid().ToString('N'))))
