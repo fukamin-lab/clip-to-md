@@ -67,11 +67,35 @@ public sealed class AppContext : ApplicationContext
         _tray.HotkeySettingsRequested += PromptHotkeySettings;
         _tray.ExitRequested += ExitApplication;
 
+        PrewarmMiniWindow();
+
         AutoStartManager.EnsureRegistered();
 
         if (!_settings.FirstRunPrompted)
         {
             PromptInitialFolder();
+        }
+    }
+
+    /// <summary>
+    /// Pays the one-time UI costs (JIT, font creation, GDI/IME setup for the
+    /// name box) at startup instead of on the first capture, so the first
+    /// mini window appears without a multi-second stall. The throwaway
+    /// window is never shown; forcing its handle creates the child controls.
+    /// </summary>
+    private static void PrewarmMiniWindow()
+    {
+        try
+        {
+            AppLog.Write("mini: prewarm start");
+            using var warm = new MiniWindow(new CaptureResult("", null, Cursor.Position));
+            _ = warm.Handle;
+            warm.PerformLayout();
+            AppLog.Write("mini: prewarm done");
+        }
+        catch (Exception ex)
+        {
+            AppLog.Write($"mini: prewarm failed: {ex.GetType().Name}");
         }
     }
 
@@ -129,6 +153,7 @@ public sealed class AppContext : ApplicationContext
 
     private void OnCaptureSucceeded(CaptureResult result)
     {
+        AppLog.Write("mini: success handler entry");
         CloseMini();
 
         if (!_capture.LastRestoreOk)
@@ -137,7 +162,9 @@ public sealed class AppContext : ApplicationContext
             ToastWindow.Show(result.CursorPosition, "クリップボードの復元に失敗しました");
         }
 
+        AppLog.Write("mini: constructing");
         var mini = new MiniWindow(result);
+        AppLog.Write("mini: constructed");
         mini.MaximumComponentLengthProvider = GetCurrentFileNameLimit;
         mini.FolderPicker = () =>
         {
@@ -158,7 +185,9 @@ public sealed class AppContext : ApplicationContext
             }
         };
         _miniWindow = mini;
+        mini.Shown += (_, _) => AppLog.Write("mini: shown");
         mini.Show();
+        AppLog.Write("mini: show returned");
     }
 
     // --- Save flow ---
